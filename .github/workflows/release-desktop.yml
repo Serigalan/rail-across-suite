@@ -93,7 +93,6 @@ jobs:
           Rail-Across-Suite for Windows, version ${version}: the suite with its project server in one window, no server and no Node needed.
 
           - **Portable:** unpack \`…-windows-portable.zip\` and start \`Rail-Across-Suite.exe\`; everything stays in that folder. Not signed: SmartScreen warns on the first start (More info → Run anyway). Needs WebView2 (part of Windows 11 and current Windows 10).
-          - **Template:** the project *PEK Halle-Könnern (Testdaten)* with its timetables — rebuilt from aerial images, for tests only, not planning data.
           - **Data and rule values:** only publicly viewable data underlies the suite. The rule catalogues are based on the values of the DB guidelines, changed in places, and state the state of the art — they are not the official values; binding are DB InfraGO's guidelines.
           - **Without mdbtools:** the MDB import (Gleisnetzdaten) is not part of this package.
           EOF

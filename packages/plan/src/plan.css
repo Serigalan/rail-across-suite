@@ -1,0 +1,51 @@
+/* @rail-across/plan — the plan export's dialog and preview, on the suite's
+   look (@rail-across/ui's variables). Imported once at a tool's entry. */
+
+.plan-export { display: flex; flex-direction: column; gap: 12px; }
+.plan-fields { display: flex; flex-direction: column; gap: 10px; }
+.plan-intro { margin: 0; color: var(--ui-muted); font-size: var(--ui-fs-m); }
+.plan-hint { margin: 0; color: var(--ui-muted); font-size: var(--ui-fs-s); }
+.plan-label { color: var(--ui-muted); font-weight: 500; font-size: var(--ui-fs-m); display: flex; align-items: center; gap: 4px; }
+.plan-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.plan-row input[type="text"] { flex: 1; }
+.plan-party { display: flex; flex-direction: column; gap: 6px; }
+.plan-date-input { width: 45%; min-width: 0; }
+.plan-logo-thumb { max-height: 28px; max-width: 80px; background: var(--ui-surface); }
+.plan-sketch-thumb { max-height: 40px; max-width: 120px; background: var(--ui-surface); }
+
+/* ── Preview ──────────────────────────────────────────────────────────────
+   The sheet as it will be printed, drawn by the SVG backend of the plan
+   model. It covers the element it is put in. */
+.plan-preview-overlay {
+  position: absolute; inset: 0; z-index: 10;
+  display: flex; flex-direction: column;
+  background: var(--ui-bg); font-family: var(--ui-font);
+}
+.plan-preview-header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; flex-shrink: 0;
+  gap: 12px; padding: 8px 12px;
+  background: var(--ui-surface); border-bottom: 1px solid var(--ui-border);
+}
+.plan-preview-title { display: flex; align-items: baseline; gap: 10px; font-size: 14px; color: var(--ui-fg); }
+.plan-preview-title span { font-size: var(--ui-fs-s); color: var(--ui-muted); }
+.plan-preview-tools { display: flex; align-items: center; gap: 6px; }
+.plan-preview-tools select {
+  font: inherit; font-size: var(--ui-fs-m); padding: 4px 6px;
+  border: 1px solid var(--ui-border); border-radius: var(--ui-radius);
+  background: var(--ui-input-bg); color: var(--ui-fg);
+}
+.plan-preview-step,
+.plan-preview-close {
+  width: 28px; height: 28px; line-height: 1; font-size: 16px; cursor: pointer;
+  border: 1px solid var(--ui-border); border-radius: var(--ui-radius);
+  background: var(--ui-surface); color: var(--ui-fg);
+}
+.plan-preview-step:disabled { opacity: 0.4; cursor: default; }
+.plan-preview-close { font-size: 20px; margin-left: 4px; }
+.plan-preview-body { flex: 1; overflow: auto; padding: 16px; }
+/* The sheet keeps its aspect ratio; the width is the zoom. The paper stays white in the dark look. */
+.plan-preview-sheet svg {
+  display: block; width: 100%; height: auto; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 10px 30px -14px rgba(0, 0, 0, 0.35);
+}
+.plan-page-title { margin: 0; font-size: var(--ui-fs-l); color: var(--ui-fg); }

@@ -1,0 +1,277 @@
+{
+ "tracks": [
+  {
+   "id": "a1",
+   "name": "A1",
+   "epsg": 5684,
+   "elements": [
+    {
+     "elementType": "straight",
+     "startNode": [
+      800,
+      1000
+     ],
+     "endNode": [
+      1000,
+      1000
+     ],
+     "bearing": 90,
+     "length": 200,
+     "speed": 80
+    }
+   ],
+   "heights": [
+    {
+     "station": 0,
+     "z": 100
+    },
+    {
+     "station": 200,
+     "z": 100
+    }
+   ]
+  },
+  {
+   "id": "l1",
+   "name": "L1",
+   "epsg": 5684,
+   "elements": [
+    {
+     "elementType": "straight",
+     "startNode": [
+      1000,
+      1000
+     ],
+     "endNode": [
+      1030,
+      1000
+     ],
+     "bearing": 90,
+     "length": 30,
+     "speed": 80,
+     "switchId": "w1",
+     "switchRoute": "main"
+    },
+    {
+     "elementType": "straight",
+     "startNode": [
+      1030,
+      1000
+     ],
+     "endNode": [
+      1300,
+      1000
+     ],
+     "bearing": 90,
+     "length": 270,
+     "speed": 80
+    }
+   ],
+   "heights": [
+    {
+     "station": 0,
+     "z": 100
+    },
+    {
+     "station": 300,
+     "z": 100
+    }
+   ]
+  },
+  {
+   "id": "c",
+   "name": "C",
+   "epsg": 5684,
+   "elements": [
+    {
+     "elementType": "arc",
+     "startNode": [
+      1000,
+      1000
+     ],
+     "endNode": [
+      1029.9820032397224,
+      1000.8997300323979
+     ],
+     "bearing": 90,
+     "endBearing": 86.56225322921506,
+     "radius": -500,
+     "length": 30,
+     "speed": 80,
+     "switchId": "w1",
+     "switchRoute": "branch"
+    },
+    {
+     "elementType": "straight",
+     "startNode": [
+      1029.9820032397224,
+      1000.8997300323979
+     ],
+     "endNode": [
+      1074.9010275368066,
+      1003.598110323973
+     ],
+     "bearing": 86.56225322921506,
+     "length": 45,
+     "speed": 80
+    },
+    {
+     "elementType": "arc",
+     "startNode": [
+      1074.9010275368066,
+      1003.598110323973
+     ],
+     "endNode": [
+      1104.8830307765288,
+      1004.4978403563708
+     ],
+     "bearing": 86.56225322921506,
+     "endBearing": 90,
+     "radius": 500,
+     "length": 30,
+     "speed": 80,
+     "switchId": "w2",
+     "switchRoute": "branch"
+    }
+   ],
+   "heights": [
+    {
+     "station": 0,
+     "z": 100
+    },
+    {
+     "station": 36.324997,
+     "z": 100
+    },
+    {
+     "station": 68.675003,
+     "z": 100.5
+    },
+    {
+     "station": 105,
+     "z": 100.5
+    }
+   ]
+  },
+  {
+   "id": "a2",
+   "name": "A2",
+   "epsg": 5684,
+   "elements": [
+    {
+     "elementType": "straight",
+     "startNode": [
+      1304.8830307765288,
+      1004.4978403563708
+     ],
+     "endNode": [
+      1104.8830307765288,
+      1004.4978403563708
+     ],
+     "bearing": 270,
+     "length": 200,
+     "speed": 80
+    }
+   ],
+   "heights": [
+    {
+     "station": 0,
+     "z": 100.5
+    },
+    {
+     "station": 200,
+     "z": 100.5
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "name": "L2",
+   "epsg": 5684,
+   "elements": [
+    {
+     "elementType": "straight",
+     "startNode": [
+      1104.8830307765288,
+      1004.4978403563708
+     ],
+     "endNode": [
+      1074.8830307765288,
+      1004.4978403563708
+     ],
+     "bearing": 270,
+     "length": 30,
+     "speed": 80,
+     "switchId": "w2",
+     "switchRoute": "main"
+    },
+    {
+     "elementType": "straight",
+     "startNode": [
+      1074.8830307765288,
+      1004.4978403563708
+     ],
+     "endNode": [
+      804.8830307765288,
+      1004.4978403563708
+     ],
+     "bearing": 270,
+     "length": 270,
+     "speed": 80
+    }
+   ],
+   "heights": [
+    {
+     "station": 0,
+     "z": 100.5
+    },
+    {
+     "station": 300,
+     "z": 100.5
+    }
+   ]
+  }
+ ],
+ "switches": [
+  {
+   "switchId": "w1",
+   "name": "W1",
+   "kind": "switch",
+   "label": "500 \u2013 1:12",
+   "ports": {
+    "A": {
+     "trackId": "a1",
+     "endpoint": "END"
+    },
+    "B1": {
+     "trackId": "c",
+     "endpoint": "BEGIN"
+    },
+    "B2": {
+     "trackId": "l1",
+     "endpoint": "BEGIN"
+    }
+   }
+  },
+  {
+   "switchId": "w2",
+   "name": "W2",
+   "kind": "switch",
+   "label": "500 \u2013 1:12",
+   "ports": {
+    "A": {
+     "trackId": "a2",
+     "endpoint": "END"
+    },
+    "B1": {
+     "trackId": "c",
+     "endpoint": "END"
+    },
+    "B2": {
+     "trackId": "l2",
+     "endpoint": "BEGIN"
+    }
+   }
+  }
+ ]
+}

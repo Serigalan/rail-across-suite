@@ -1,0 +1,29 @@
+{
+  "name": "rail-across-simulation-tool",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The former running time simulation of Rail-Across-Suite: its address leads on to computing a running time in the Fahrplan-Editor (../timetable-editor)",
+  "license": "LGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint ."
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@vitejs/plugin-react": "^6.0.1",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.5.2",
+    "globals": "^17.4.0",
+    "vite": "^8.0.1",
+    "vitest": "^5.1.2"
+  }
+}

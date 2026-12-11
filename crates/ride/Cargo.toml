@@ -1,0 +1,18 @@
+[package]
+name = "rail-across-ride"
+description = "The physical figures of a layout: every way a train can run over the net, and what a reference coach and a reference wagon meet along it — lateral acceleration, jerk, roll, lateral force, track twist"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "rail_across_ride"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+rail-across-js = { path = "../js" }
+rail-across-geom = { path = "../geom" }
+rail-across-track = { path = "../track" }

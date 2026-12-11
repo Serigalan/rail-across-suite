@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { deleteReferenceAxis } from '../../../storage'
+import { axisHasHeights, axisRange } from '@rail-across/core/survey'
+import { crsName } from '@rail-across/core/geometry'
+import { showAxisOnMap } from '../../../map/showAxisOnMap'
+import { heightDatumLabel } from '@rail-across/core/track'
+import { formatDate } from '../../../locales/i18n'
+import { useI18n } from '../../../locales/i18nContext'
+import { useReferenceAxes } from '../../../hooks/useStore'
+import { useMap } from '../../../map/MapContext'
+import useReferenceAxesOnMap from '../../../map/useReferenceAxesOnMap'
+import ConfirmModal from '../../ConfirmModal'
+
+/**
+ * The reference axes of the project (Paket V): each with the stretch of its
+ * stationing it covers, how many points, whether it has heights and in which
+ * system — shown on the map while the list is, zoomed to, deleted. The
+ * overview of all of them is the track list's (ProjectTracksOverlay).
+ */
+export default function ReferenceAxisList() {
+  const { t, fill, num, language } = useI18n()
+  const map = useMap()
+  const axes = useReferenceAxes()
+  const [asking, setAsking] = useState(null)
+  useReferenceAxesOnMap('reference-axis-list', axes)
+
+  const showOnMap = (axis) => showAxisOnMap(map, axis)
+
+  if (!axes.length) return null
+  return (
+    <>
+      <h3 className="pointcloud-list-title">{fill('reference_axis_list_n', { n: axes.length })}</h3>
+      {axes.map(a => {
+        const r = axisRange(a)
+        return (
+          <div key={a.id} className="pointcloud-item">
+            <strong>{a.name}</strong>
+            <span className="pointcloud-meta">{fill('reference_axis_meta', {
+              from: num(r.from, { digits: 2 }), to: num(r.to, { digits: 2 }),
+              n: num(a.elements?.length ?? 0, { digits: 0 }),
+            })}</span>
+            <span className="pointcloud-meta">
+              {`${crsName(a.epsg) ?? `EPSG ${a.epsg}`} · `
+                + (axisHasHeights(a) ? heightDatumLabel(a.heightEpsg) : t('reference_axis_no_heights'))
+                + (a.source?.importedAt ? ` · ${formatDate(a.source.importedAt, language, { time: true })}` : '')}
+            </span>
+            <div className="pointcloud-actions">
+              <button className="ui-btn ui-btn-small" onClick={() => showOnMap(a)}>{t('pointcloud_show')}</button>
+              <button className="ui-btn ui-btn-small ui-btn-danger" onClick={() => setAsking(a)}>{t('modal_delete')}</button>
+            </div>
+          </div>
+        )
+      })}
+      {asking && (
+        <ConfirmModal message={fill('reference_axis_delete_ask', { name: asking.name })}
+          onConfirm={() => { deleteReferenceAxis(asking.id); setAsking(null) }} onCancel={() => setAsking(null)} />
+      )}
+    </>
+  )
+}

@@ -1,0 +1,26 @@
+# Dependencies and environments, in every app, package and service
+node_modules/
+.venv/
+__pycache__/
+*.egg-info/
+
+# Builds: every app's, and the suite's site (deploy, OLT_PATH other than /)
+/dist/
+apps/*/dist/
+/.tmp-build-*/
+
+# The cargo workspace's builds (decision 0005), and those of before it
+/target/
+sim/target/
+crossover/target/
+optimizer/target/
+# The core's WebAssembly module, built by packages/core/scripts/wasm.mjs
+/packages/core/wasm/
+# The point cloud import's WebAssembly module, built by packages/pointcloud/scripts/wasm.mjs
+/packages/pointcloud/wasm/
+apps/*/public/core-module/
+# The project server for the local version, built by apps/home/scripts/local-server.mjs
+/apps/home/public/local-server.wasm
+
+# A real network's GND data (ProVI 7.6): kept beside the tests where at hand, never in the repository.
+apps/layout-tool/src/core/test/fixtures/gnd_provi76.dbb

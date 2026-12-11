@@ -1,0 +1,578 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "civil",
+  "title": "Rail-Data-Core, domain civil 3.2",
+  "description": "Civil engineering's layer, edited in the Civil-Tool (decision 0025): platforms, bridges, retaining walls and noise barriers, measured axes traced in point clouds, reference axes from surveys with their design elements and gradient (decision 0023), the plan header and the project picture — what layout 1.0 held but its named runs of tracks, and the platforms from core 1.0. Depends on core; its references go into the core only. Bulk point arrays are blobs, named by their hash (S-R2). — 2.0 (decision 0028): on core 3.0, a lifespan states days. — 2.1 (decision 0028, phase C): every reference names an object of the collection its `x-target` names (the door's rule). — 3.0 (decision 0029, phase 1): a platform names its operational point by `operationalPointId`. — 3.2 (decision 0027): road axes (`roads`) drawn in the Civil-Tool, each with its design elements and gradient as a track states them, its lanes either side, its edges and its slopes; the bridges where a road crosses a track (`roadBridges`).",
+  "type": "object",
+  "required": [
+    "fields",
+    "collections"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "fields": {
+      "$ref": "#/$defs/Fields"
+    },
+    "collections": {
+      "type": "object",
+      "required": [
+        "platforms",
+        "axisSurveys",
+        "referenceAxes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Platform"
+          }
+        },
+        "axisSurveys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AxisSurvey"
+          }
+        },
+        "referenceAxes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReferenceAxis"
+          }
+        },
+        "bridges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Bridge"
+          }
+        },
+        "retainingWalls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RetainingWall"
+          }
+        },
+        "noiseBarriers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NoiseBarrier"
+          }
+        },
+        "roads": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Road"
+          }
+        },
+        "roadBridges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoadBridge"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "BlobRef": {
+      "description": "A bulk array kept as a blob of its own: the SHA-256 of its canonical JSON.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "Fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "planHeader": {
+          "type": "object",
+          "description": "The editable title block of the plan export."
+        },
+        "image": {
+          "type": "string",
+          "description": "The project picture as a data URL, where a file or a device keeps it."
+        },
+        "imageHash": {
+          "type": "string",
+          "description": "The project picture as a blob on the server, by its SHA-256."
+        },
+        "osrd": {
+          "type": "object",
+          "description": "RailJSON objects the layout tool does not model, handed back on export."
+        }
+      }
+    },
+    "AxisSurvey": {
+      "description": "A measured track axis traced in point clouds, in a plane of its own; its points are whole millimetres in parallel arrays, a blob.",
+      "type": "object",
+      "required": [
+        "id",
+        "epsg",
+        "points"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "core#/$defs/Id"
+        },
+        "name": {
+          "$ref": "core#/$defs/Text"
+        },
+        "epsg": {
+          "$ref": "core#/$defs/Epsg"
+        },
+        "rail": {
+          "type": "string"
+        },
+        "guide": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "track",
+                "line"
+              ]
+            },
+            "trackId": {
+              "$ref": "core#/$defs/Ref",
+              "x-target": "core.tracks"
+            }
+          }
+        },
+        "cloudNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cloudRefs": {
+          "type": "array"
+        },
+        "createdAt": {
+          "$ref": "core#/$defs/Text"
+        },
+        "step": {
+          "type": "number"
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "number"
+              },
+              "to": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "points": {
+          "$ref": "#/$defs/BlobRef"
+        }
+      }
+    },
+    "ReferenceAxis": {
+      "description": "The axis of a surveyed track (Bestandsachse) with its design elements and its gradient, as a track states them (decision 0023): stationed from 0 at its first point; `startStation` is that point's station along the survey.",
+      "type": "object",
+      "required": [
+        "id",
+        "epsg",
+        "horizontalAlignment"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "core#/$defs/Id"
+        },
+        "name": {
+          "$ref": "core#/$defs/Text"
+        },
+        "epsg": {
+          "$ref": "core#/$defs/Epsg"
+        },
+        "heightEpsg": {
+          "oneOf": [
+            {
+              "$ref": "core#/$defs/Epsg"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "type": "object"
+        },
+        "startStation": {
+          "type": "number",
+          "description": "Station of the first point along the survey [m]"
+        },
+        "horizontalAlignment": {
+          "$ref": "core#/$defs/HorizontalAlignment"
+        },
+        "heights": {
+          "type": "array",
+          "items": {
+            "$ref": "core#/$defs/HeightPoint"
+          },
+          "description": "Vertical tangent polygon with its vertical curves, stationed from the first point"
+        }
+      }
+    },
+    "Road": {
+      "description": "A road axis (Straßenachse) drawn in the Civil-Tool (decision 0027): its design elements and its gradient as a track states them, stationed from 0 at its first point; the lanes either side of it, the edges beyond them and the slopes from the edge down or up to the ground, by which its earthwork is worked out against the terrain.",
+      "type": "object",
+      "required": [
+        "id",
+        "epsg",
+        "horizontalAlignment"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "core#/$defs/Id"
+        },
+        "name": {
+          "$ref": "core#/$defs/Text"
+        },
+        "epsg": {
+          "$ref": "core#/$defs/Epsg"
+        },
+        "heightEpsg": {
+          "oneOf": [
+            {
+              "$ref": "core#/$defs/Epsg"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "horizontalAlignment": {
+          "$ref": "core#/$defs/HorizontalAlignment"
+        },
+        "heights": {
+          "type": "array",
+          "items": {
+            "$ref": "core#/$defs/HeightPoint"
+          },
+          "description": "The gradient of the road's surface at its axis: vertical tangent polygon with its vertical curves, stationed from the first point"
+        },
+        "lanes": {
+          "type": "array",
+          "description": "The lanes (Fahrstreifen), each on its side of the axis looking along the stationing, listed from the axis outwards.",
+          "items": {
+            "type": "object",
+            "required": [
+              "side",
+              "width"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "side": {
+                "enum": [
+                  "left",
+                  "right"
+                ]
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0,
+                "description": "[m]"
+              },
+              "name": {
+                "$ref": "core#/$defs/Text"
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "object",
+          "description": "The edge (Rand, Bankett) beyond the outer lane on either side, level with the lanes [m].",
+          "additionalProperties": false,
+          "properties": {
+            "left": {
+              "type": "number",
+              "minimum": 0
+            },
+            "right": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "slope": {
+          "type": "object",
+          "description": "The slopes (Böschungen) beyond the edges as 1:n — n metres across for one metre of height: `fill` down to the ground (Damm), `cut` up to it (Einschnitt).",
+          "additionalProperties": false,
+          "properties": {
+            "fill": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cut": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "RoadBridge": {
+      "description": "A bridge where a road axis crosses tracks (decision 0027): the road over the railway (Straßenüberführung, `over` road) or the railway over the road (Eisenbahnüberführung, `over` rail), one or several tracks crossed or carried and all lanes of the road. Its span, depth, length and width follow from what passes under it and the load it carries unless stated; its clearance is checked against the heights of the gradients.",
+      "type": "object",
+      "required": [
+        "id",
+        "roadId",
+        "station",
+        "over",
+        "trackIds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "core#/$defs/Id"
+        },
+        "name": {
+          "$ref": "core#/$defs/Text"
+        },
+        "roadId": {
+          "$ref": "core#/$defs/Ref",
+          "x-target": "civil.roads"
+        },
+        "station": {
+          "type": "number",
+          "description": "Where along the road it crosses: the middle of its crossings [m]."
+        },
+        "over": {
+          "enum": [
+            "road",
+            "rail"
+          ],
+          "description": "What runs over the bridge: the road over the tracks, or the tracks over the road."
+        },
+        "trackIds": {
+          "type": "array",
+          "items": {
+            "$ref": "core#/$defs/Ref",
+            "x-target": "core.tracks"
+          },
+          "description": "The tracks crossed (road over) or carried (rail over)."
+        },
+        "clearance": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The clear height asked [m]: over the top of rail (road over), or for road traffic over the road (rail over)."
+        },
+        "span": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The clear span along the bridge [m], where not worked out from what passes under it."
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The deck's depth [m], where not worked out from the span and the load."
+        },
+        "kind": {
+          "enum": [
+            "halfFrame",
+            "frame",
+            "beam",
+            "other"
+          ],
+          "description": "Its build: half frame (Halbrahmen, the default), frame, beam."
+        },
+        "material": {
+          "enum": [
+            "concrete",
+            "steel",
+            "composite"
+          ],
+          "description": "Reinforced concrete (the default), steel, steel and concrete composite."
+        }
+      }
+    },
+    "Platform": {
+      "type": "object",
+      "required": [
+        "id",
+        "at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "core#/$defs/Id"
+        },
+        "at": {
+          "$ref": "core#/$defs/TrackRange"
+        },
+        "frontOffset": {
+          "type": "number"
+        },
+        "backOffset": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "operationalPointId": {
+          "$ref": "core#/$defs/Ref",
+          "x-target": "core.operationalPoints"
+        },
+        "lifespan": {
+          "$ref": "core#/$defs/Lifespan"
+        },
+        "stoppingPlaceIds": {
+          "type": "array",
+          "items": {
+            "$ref": "core#/$defs/Ref",
+            "x-target": "core.stoppingPlaces"
+          },
+          "description": "The stopping places at the platform: the core names nothing above it, so the platform names them."
+        }
+      },
+      "description": "It names the stopping places at it (stoppingPlaceIds)."
+    },
+    "Bridge": {
+      "description": "A railway bridge (Eisenbahnüberführung) the track crosses over on: from where it begins to where it ends along the track.",
+      "type": "object",
+      "required": [
+        "id",
+        "at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "core#/$defs/Id"
+        },
+        "name": {
+          "$ref": "core#/$defs/Text"
+        },
+        "at": {
+          "$ref": "core#/$defs/TrackRange"
+        },
+        "kind": {
+          "enum": [
+            "beam",
+            "arch",
+            "frame",
+            "truss",
+            "other"
+          ],
+          "description": "Its structure: beam, arch, frame, truss."
+        },
+        "spans": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many spans."
+        },
+        "crosses": {
+          "$ref": "core#/$defs/Text"
+        },
+        "clearance": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The clear height under it [m]."
+        },
+        "lifespan": {
+          "$ref": "core#/$defs/Lifespan"
+        }
+      }
+    },
+    "RetainingWall": {
+      "description": "A retaining wall (Stützmauer) beside the track: from where it begins to where it ends along it, on its side.",
+      "type": "object",
+      "required": [
+        "id",
+        "at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "core#/$defs/Id"
+        },
+        "name": {
+          "$ref": "core#/$defs/Text"
+        },
+        "at": {
+          "$ref": "core#/$defs/TrackRange"
+        },
+        "kind": {
+          "enum": [
+            "cantilever",
+            "gravity",
+            "sheetPile",
+            "gabion",
+            "other"
+          ],
+          "description": "Its build: cantilever (Winkelstützmauer), gravity (Schwergewichtsmauer), sheet pile (Spundwand), gabion."
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How far from the track's axis [m]."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How high over the ground in front of it [m]."
+        },
+        "lifespan": {
+          "$ref": "core#/$defs/Lifespan"
+        }
+      }
+    },
+    "NoiseBarrier": {
+      "description": "A noise barrier (Lärmschutzwand) beside the track: from where it begins to where it ends along it, on its side.",
+      "type": "object",
+      "required": [
+        "id",
+        "at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "core#/$defs/Id"
+        },
+        "name": {
+          "$ref": "core#/$defs/Text"
+        },
+        "at": {
+          "$ref": "core#/$defs/TrackRange"
+        },
+        "kind": {
+          "enum": [
+            "absorbing",
+            "reflecting",
+            "transparent"
+          ],
+          "description": "Its face: highly absorbing, reflecting, transparent."
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How far from the track's axis [m]."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How high over top of rail [m]."
+        },
+        "lifespan": {
+          "$ref": "core#/$defs/Lifespan"
+        }
+      }
+    }
+  }
+}

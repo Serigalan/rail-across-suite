@@ -1,0 +1,17 @@
+[package]
+name = "rail-across-road"
+description = "Road axes of the civil layer: their cross section — lanes, edges, slopes — and the earthwork against the ground"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "rail_across_road"
+
+[dependencies]
+serde_json.workspace = true
+rail-across-js = { path = "../js" }
+rail-across-geom = { path = "../geom" }
+rail-across-track = { path = "../track" }

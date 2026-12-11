@@ -1,0 +1,57 @@
+{
+  "points": 4000,
+  "rgb": true,
+  "parts": [
+    {
+      "bytes": 4304,
+      "points": 400
+    },
+    {
+      "bytes": 4317,
+      "points": 400
+    },
+    {
+      "bytes": 4322,
+      "points": 400
+    },
+    {
+      "bytes": 4306,
+      "points": 400
+    },
+    {
+      "bytes": 4311,
+      "points": 400
+    },
+    {
+      "bytes": 4314,
+      "points": 400
+    },
+    {
+      "bytes": 4308,
+      "points": 400
+    },
+    {
+      "bytes": 4313,
+      "points": 400
+    },
+    {
+      "bytes": 4314,
+      "points": 400
+    },
+    {
+      "bytes": 4316,
+      "points": 400
+    }
+  ],
+  "draco": {
+    "origin": [
+      4470660,
+      5332190,
+      528
+    ],
+    "unit": 0.001,
+    "intensityShift": 0,
+    "colorShift": 8,
+    "rgb": true
+  }
+}

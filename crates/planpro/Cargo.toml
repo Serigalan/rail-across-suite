@@ -1,0 +1,18 @@
+[package]
+name = "rail-across-planpro"
+description = "Writing a project as a PlanPro 1.10 plan — its net, switches and signalling — and reading one back as the check"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "rail_across_planpro"
+
+[dependencies]
+serde_json.workspace = true
+rail-across-js = { path = "../js" }
+rail-across-geom = { path = "../geom" }
+rail-across-doc = { path = "../doc" }
+rail-across-signalling = { path = "../signalling" }

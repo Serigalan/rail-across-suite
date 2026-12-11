@@ -1,0 +1,42 @@
+{
+  "name": "@rail-across/plan",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The plan export of every infrastructure tool: site plan, scaled and schematic overview as PDF and SVG, with the title block, and the dialog that sets them",
+  "license": "LGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./colors": "./src/model/speedColors.js",
+    "./plan.css": "./src/plan.css"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
+    "@rail-across/basemaps": "*",
+    "@rail-across/core": "*",
+    "@rail-across/ui": "*",
+    "dompurify": "^3.4.10",
+    "jspdf": "^4.2.1",
+    "pbf": "^4.0.2",
+    "svg2pdf.js": "^2.9.0"
+  },
+  "peerDependencies": {
+    "maplibre-gl": "^5.21.0",
+    "react": "^19.2.4"
+  },
+  "devDependencies": {
+    "@maplibre/vt-pbf": "^4.3.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "vitest": "^5.1.2"
+  },
+  "sideEffects": [
+    "*.css"
+  ]
+}

@@ -1,0 +1,163 @@
+/* The 3D viewer's window (phase 13, decision 0018): the suite's shell
+   (@rail-across/ui) — the rail, the panel of the section chosen, the picture
+   as the workspace. Only what the shell has not is here, in its colours and
+   sizes. The picture itself stays dark: points and the model read on it. */
+html, body, #root { height: 100%; margin: 0; }
+
+.cloud3d-canvas {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #1d1f27;
+}
+.cloud3d-canvas canvas { display: block; outline: none; }
+/* One view, or two side by side while a cloud in a local system is fitted (AP 13.13). */
+.cloud3d-view { position: relative; flex: 1; min-width: 0; height: 100%; }
+.cloud3d-view-split { border-left: 2px solid var(--ui-border); }
+/* What is written over the picture: in the suite's surface, small. */
+.cloud3d-view-label,
+.cloud3d-loading,
+.cloud3d-walk-hud {
+  position: absolute;
+  padding: 4px 10px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-bg);
+  color: var(--ui-fg);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow);
+  font-size: var(--ui-fs-m);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.cloud3d-view-label { right: 12px; bottom: 12px; }
+.cloud3d-loading,
+.cloud3d-walk-hud { left: 12px; top: 12px; }
+
+/* Where the view stands, at the bar's end: a warning where no main window feeds it. */
+.cloud3d-bar-state { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: var(--ui-fs-s); }
+.cloud3d-bar-warn { color: var(--ui-warn); }
+.ui-panel-head h2 .info-tip { font-size: var(--ui-fs-m); font-weight: 400; }
+
+/* A checkbox with something after it: an ⓘ, a count at the line's end. */
+.cloud3d-row { display: flex; align-items: center; gap: 6px; }
+.cloud3d-row .ui-check { min-width: 0; }
+.cloud3d-count {
+  margin-left: auto;
+  color: var(--ui-muted);
+  font-size: var(--ui-fs-s);
+  font-variant-numeric: tabular-nums;
+}
+.cloud3d-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+.cloud3d-wrap { flex-wrap: wrap; }
+.ui-field > span .info-tip,
+.ui-section-title .info-tip { margin-left: 4px; }
+.ui-field input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--color-primary); }
+.ui-check input { accent-color: var(--color-primary); }
+.cloud3d-status { font-size: var(--ui-fs-s); font-variant-numeric: tabular-nums; }
+.cloud3d-range-ends { display: flex; justify-content: space-between; color: var(--ui-muted); font-size: var(--ui-fs-xs); }
+
+/* The colours of the track lines (axis, left and right rail), side by side. */
+.cloud3d-colors { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--ui-fs-m); }
+.cloud3d-color { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.cloud3d-color input[type=color] {
+  width: 28px; height: 22px; padding: 0; border: 1px solid var(--ui-border); border-radius: 4px; background: none; cursor: pointer;
+}
+
+/* Measured points, and a re-referencing's history. */
+.cloud3d-points { margin: 0; padding-left: 20px; font-size: var(--ui-fs-m); }
+.cloud3d-points li { margin: 0 0 8px; display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+.cloud3d-points .ui-muted { font-size: var(--ui-fs-s); }
+
+/* The pairs of a re-referencing and their residuals (AP 13.14). */
+.cloud3d-pairs { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--ui-fs-s); }
+.cloud3d-pairs th { text-align: left; font-weight: 500; color: var(--ui-muted); padding: 3px; }
+.cloud3d-pairs td { padding: 3px; border-top: 1px solid var(--ui-border); }
+.cloud3d-pairs input[type=text] {
+  width: 56px; font: inherit; padding: 2px 4px;
+  border: 1px solid var(--ui-border); border-radius: 4px; background: var(--ui-input-bg); color: var(--ui-fg);
+}
+.cloud3d-pairs tr.suspect td { color: var(--ui-warn); }
+.cloud3d-pairs tr.off td { opacity: 0.5; }
+.cloud3d-params { list-style: none; margin: 0; padding: 0; font-size: var(--ui-fs-m); font-variant-numeric: tabular-nums; }
+.cloud3d-params li { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
+
+/* Share links (the 3D view read-only, without signing in). */
+.cloud3d-field-label { color: var(--ui-muted); font-weight: 500; font-size: var(--ui-fs-m); }
+.cloud3d-shares { list-style: none; margin: 0; padding: 0; }
+.cloud3d-shares li { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--ui-border); font-size: var(--ui-fs-m); }
+.cloud3d-shares .ui-muted { font-size: var(--ui-fs-s); }
+.cloud3d-share-name { font-weight: 600; }
+.cloud3d-share-expired .cloud3d-share-name { color: var(--ui-muted); text-decoration: line-through; }
+
+/* A share link's languages, at the rail's foot. */
+.cloud3d-langs { display: flex; gap: 10px; padding: 4px 8px; }
+.cloud3d-langs button { background: none; border: none; padding: 0; color: rgba(255, 255, 255, 0.75); font: inherit; font-size: var(--ui-fs-m); cursor: pointer; }
+.cloud3d-langs button.active { color: #fff; font-weight: 600; text-decoration: underline; }
+
+/* The window without a view: signed out, no project, nothing to show. */
+.cloud3d-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  padding: 24px;
+  box-sizing: border-box;
+  text-align: center;
+  font-family: var(--ui-font);
+  color: var(--ui-fg);
+  background: var(--ui-surface);
+}
+
+/* Planes found by RANSAC: the list, a chosen plane's head line, the search settings side by side. */
+.cloud3d-planes {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cloud3d-planes li,
+.cloud3d-plane-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.cloud3d-plane-head > span:nth-child(2) {
+  flex: 1;
+}
+.cloud3d-plane-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* The display panel's sections, each under a line. */
+.cloud3d-divided { display: contents; }
+.cloud3d-divided > .ui-section + .ui-section { border-top: 1px solid var(--ui-border); padding-top: 12px; }
+.cloud3d-planes li { align-items: center; }
+.cloud3d-plane-text { flex: 1; min-width: 0; font-size: var(--ui-fs-s); }
+/* Choosing a plane: a small button at the line's end, filled while it is one of the two. */
+.cloud3d-plane-pick {
+  flex-shrink: 0; padding: 1px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: var(--ui-fs-xs);
+  border: 1px solid var(--ui-border); background: var(--ui-surface); color: var(--ui-fg);
+}
+.cloud3d-plane-pick:hover { border-color: var(--color-primary); }
+.cloud3d-plane-pick.chosen { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+/* The two planes with their distance between them. */
+.cloud3d-plane-pair { display: flex; flex-direction: column; gap: 6px; }
+.cloud3d-plane-slot { display: flex; flex-direction: column; gap: 2px; font-size: var(--ui-fs-s); }
+.cloud3d-plane-slot .cloud3d-plane-head { align-items: center; }
+.cloud3d-plane-slot .cloud3d-plane-head strong { flex: 1; }
+.cloud3d-plane-pair .cloud3d-plane-apart {
+  display: flex; flex-direction: column; gap: 2px; margin: 0 0 0 4px; padding: 4px 0 4px 12px;
+  border-left: 2px solid var(--color-primary); font-variant-numeric: tabular-nums;
+}
+.cloud3d-plane-pair .cloud3d-plane-apart > span { font-weight: 600; font-size: var(--ui-fs-m); }
+/* Measuring between points: the distance from point to point. */
+.cloud3d-legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; }
+.cloud3d-legs li { display: flex; flex-direction: column; gap: 1px; }
+.cloud3d-legs .ui-muted { font-size: var(--ui-fs-s); }

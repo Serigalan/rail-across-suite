@@ -1,0 +1,18 @@
+[package]
+name = "rail-across-noise"
+description = "The noise study of a variant: the trains' emission along the tracks from their speeds, curves and cant deficiency, and the levels at the receivers behind the noise barriers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "rail_across_noise"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+rail-across-js = { path = "../js" }
+rail-across-track = { path = "../track" }
+rail-across-ride = { path = "../ride" }

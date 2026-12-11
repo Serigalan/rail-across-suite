@@ -1,0 +1,18 @@
+[package]
+name = "rail-across-server-wasm"
+description = "The project server's router as a WebAssembly module: the browser's local version of the suite, one user, the database in the page"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# Only for the browser: built for another target the crate is empty.
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
+serde_json.workspace = true
+rail-across-server = { path = "../server", default-features = false }
+rusqlite = { version = "0.43", features = ["bundled", "serialize"] }
+getrandom = { version = "0.2", features = ["custom"] }

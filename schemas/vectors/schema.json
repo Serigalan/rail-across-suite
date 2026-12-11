@@ -1,0 +1,1306 @@
+[
+ {
+  "ref": "core#/$defs/TrackEnd",
+  "value": {
+   "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "endpoint": "END"
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/TrackEnd",
+  "value": {
+   "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "endpoint": "MIDDLE"
+  },
+  "valid": false,
+  "paths": [
+   "/endpoint"
+  ]
+ },
+ {
+  "ref": "core#/$defs/TrackEnd",
+  "value": {
+   "trackId": "628b49d9-6dcd-897a-830d-d4f597705899"
+  },
+  "valid": false,
+  "paths": [
+   "/"
+  ]
+ },
+ {
+  "ref": "core#/$defs/TrackEnd",
+  "value": {
+   "trackId": "",
+   "endpoint": "BEGIN",
+   "extra": 1
+  },
+  "valid": false,
+  "paths": [
+   "/",
+   "/trackId"
+  ]
+ },
+ {
+  "ref": "core#/$defs/TrackRange",
+  "value": {
+   "anchor": "station",
+   "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "startStation": 120,
+   "endStation": 260,
+   "side": "left"
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/TrackRange",
+  "value": {
+   "anchor": "plane",
+   "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "startStation": 120,
+   "endStation": 260
+  },
+  "valid": false,
+  "paths": [
+   "/anchor"
+  ]
+ },
+ {
+  "ref": "core#/$defs/TrackLocation",
+  "value": {
+   "anchor": "station",
+   "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "station": 812.4,
+   "side": "right",
+   "offset": 2.9,
+   "direction": "down"
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/TrackLocation",
+  "value": {
+   "anchor": "plane",
+   "easting": 500000,
+   "northing": 5700000,
+   "epsg": 25832,
+   "bearing": 12
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/TrackLocation",
+  "value": {
+   "anchor": "station",
+   "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "station": "km 3"
+  },
+  "valid": false,
+  "paths": [
+   "/"
+  ]
+ },
+ {
+  "ref": "core#/$defs/TrackLocation",
+  "value": {
+   "anchor": "plane",
+   "easting": 500000,
+   "northing": 5700000
+  },
+  "valid": false,
+  "paths": [
+   "/"
+  ]
+ },
+ {
+  "ref": "core#/$defs/TrackLocation",
+  "value": "nowhere",
+  "valid": false,
+  "paths": [
+   "/"
+  ]
+ },
+ {
+  "ref": "core#/$defs/Lifespan",
+  "value": {
+   "from": "2027-05-01"
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/Lifespan",
+  "value": {
+   "from": "open"
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/Lifespan",
+  "value": {
+   "from": "2027-05-01",
+   "to": "open"
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/Lifespan",
+  "value": {},
+  "valid": false,
+  "paths": [
+   "/"
+  ]
+ },
+ {
+  "ref": "core#/$defs/Lifespan",
+  "value": {
+   "from": "2027-05-01",
+   "until": "2031-12-12"
+  },
+  "valid": false,
+  "paths": [
+   "/"
+  ]
+ },
+ {
+  "ref": "core#/$defs/Lifespan",
+  "value": {
+   "from": "s1"
+  },
+  "valid": false,
+  "paths": [
+   "/from"
+  ]
+ },
+ {
+  "ref": "core#/$defs/Lifespan",
+  "value": {
+   "to": "1.5.2027"
+  },
+  "valid": false,
+  "paths": [
+   "/to"
+  ]
+ },
+ {
+  "ref": "core#/$defs/TrackPath",
+  "value": {
+   "trackIds": [
+    "ca978112-ca1b-8dca-bac2-31b39a23dc4d",
+    "3e23e816-0039-894a-b389-4f6564e1b134"
+   ]
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/TrackPath",
+  "value": {
+   "trackIds": "ca978112-ca1b-8dca-bac2-31b39a23dc4d"
+  },
+  "valid": false,
+  "paths": [
+   "/trackIds"
+  ]
+ },
+ {
+  "ref": "core#/$defs/Track",
+  "value": {
+   "id": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "epsg": 25832,
+   "horizontalAlignment": {
+    "stationing": [
+     0,
+     100
+    ],
+    "coordinates": [
+     [
+      500000,
+      5700000
+     ],
+     [
+      500100,
+      5700000
+     ]
+    ],
+    "bearingGon": [
+     100,
+     100
+    ],
+    "elementType": [
+     "straight"
+    ],
+    "beginRadius": [
+     null
+    ],
+    "endRadius": [
+     null
+    ],
+    "beginCant": [
+     0
+    ],
+    "endCant": [
+     0
+    ]
+   }
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/Track",
+  "value": {
+   "id": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "epsg": 25832,
+   "horizontalAlignment": {
+    "stationing": [
+     0
+    ],
+    "coordinates": [
+     [
+      500000,
+      5700000
+     ]
+    ],
+    "bearingGon": [
+     100
+    ],
+    "elementType": [],
+    "beginRadius": [],
+    "endRadius": [],
+    "beginCant": [],
+    "endCant": []
+   }
+  },
+  "valid": false,
+  "paths": [
+   "/horizontalAlignment/bearingGon",
+   "/horizontalAlignment/beginCant",
+   "/horizontalAlignment/beginRadius",
+   "/horizontalAlignment/coordinates",
+   "/horizontalAlignment/elementType",
+   "/horizontalAlignment/endCant",
+   "/horizontalAlignment/endRadius",
+   "/horizontalAlignment/stationing"
+  ]
+ },
+ {
+  "ref": "core#/$defs/Track",
+  "value": {
+   "id": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "epsg": 25832.5,
+   "horizontalAlignment": {
+    "stationing": [
+     0,
+     100
+    ],
+    "coordinates": [
+     [
+      500000,
+      5700000
+     ],
+     [
+      500100,
+      5700000
+     ]
+    ],
+    "bearingGon": [
+     100,
+     100
+    ],
+    "elementType": [
+     "straight"
+    ],
+    "beginRadius": [
+     null
+    ],
+    "endRadius": [
+     null
+    ],
+    "beginCant": [
+     0
+    ],
+    "endCant": [
+     0
+    ]
+   },
+   "trackType": 3
+  },
+  "valid": false,
+  "paths": [
+   "/epsg",
+   "/trackType"
+  ]
+ },
+ {
+  "ref": "core#/$defs/Track",
+  "value": {
+   "id": "628b49d9-6dcd-897a-830d-d4f597705899",
+   "epsg": 25832,
+   "horizontalAlignment": {
+    "stationing": [
+     0,
+     100
+    ],
+    "coordinates": [
+     [
+      500000,
+      5700000
+     ],
+     [
+      500100,
+      5700000
+     ]
+    ],
+    "bearingGon": [
+     100,
+     100
+    ],
+    "elementType": [
+     "transition"
+    ],
+    "beginRadius": [
+     "x"
+    ],
+    "endRadius": [
+     null
+    ],
+    "beginCant": [
+     0
+    ],
+    "endCant": [
+     0
+    ],
+    "geometry": {}
+   }
+  },
+  "valid": false,
+  "paths": [
+   "/horizontalAlignment",
+   "/horizontalAlignment/beginRadius/0",
+   "/horizontalAlignment/elementType/0"
+  ]
+ },
+ {
+  "ref": "core#/$defs/Switch",
+  "value": {
+   "id": "043a7187-74c5-82bd-8a25-adbeb1bfcd5c",
+   "kind": "switch",
+   "formVersion": 1,
+   "ports": {
+    "A": {
+     "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+     "endpoint": "END"
+    },
+    "B2": null
+   }
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/Switch",
+  "value": {
+   "id": "043a7187-74c5-82bd-8a25-adbeb1bfcd5c",
+   "kind": "switch",
+   "formVersion": 1,
+   "ports": {
+    "E": {
+     "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+     "endpoint": "END"
+    }
+   }
+  },
+  "valid": false,
+  "paths": [
+   "/ports"
+  ]
+ },
+ {
+  "ref": "core#/$defs/Switch",
+  "value": {
+   "id": "043a7187-74c5-82bd-8a25-adbeb1bfcd5c",
+   "kind": "switch",
+   "formVersion": 1,
+   "ports": {
+    "A": {
+     "trackId": "628b49d9-6dcd-897a-830d-d4f597705899"
+    }
+   }
+  },
+  "valid": false,
+  "paths": [
+   "/ports/A"
+  ]
+ },
+ {
+  "ref": "core#/$defs/OperationalPoint",
+  "value": {
+   "id": "65c74c15-a686-887b-b6bb-f9958f494fc6",
+   "rl100": "LHT"
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/OperationalPoint",
+  "value": {
+   "id": "65c74c15-a686-887b-b6bb-f9958f494fc6"
+  },
+  "valid": false,
+  "paths": [
+   "/"
+  ]
+ },
+ {
+  "ref": "core#/$defs/KmLine",
+  "value": {
+   "id": "1a675d3d-777a-80af-8de7-7fa615e9805f",
+   "lineNumber": 6050,
+   "epsg": 25832,
+   "runs": [
+    {
+     "kmStart": 1200.5,
+     "counting": "up",
+     "points": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ]
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "core#/$defs/KmLine",
+  "value": {
+   "id": "1a675d3d-777a-80af-8de7-7fa615e9805f",
+   "lineNumber": 6050,
+   "epsg": 25832,
+   "runs": [
+    {
+     "counting": "up",
+     "points": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ]
+  },
+  "valid": false,
+  "paths": [
+   "/runs/0"
+  ]
+ },
+ {
+  "ref": "core#/$defs/NamedTrackPath",
+  "value": {
+   "id": "454349e4-22f0-8297-991e-ad13e21d3db5",
+   "name": "Route 1",
+   "path": {
+    "trackIds": [
+     "628b49d9-6dcd-897a-830d-d4f597705899"
+    ]
+   }
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "civil#/$defs/AxisSurvey",
+  "value": {
+   "id": "ca978112-ca1b-8dca-bac2-31b39a23dc4d",
+   "epsg": 25832,
+   "points": "sha256:abc"
+  },
+  "valid": false,
+  "paths": [
+   "/points"
+  ]
+ },
+ {
+  "ref": "civil#/$defs/Fields",
+  "value": {
+   "planHeader": {},
+   "osrd": {
+    "version": "4.0.0"
+   },
+   "imageHash": "f00"
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/Signal",
+  "value": {
+   "id": "888dbab2-d734-8167-b0c3-42b59b729711",
+   "name": "A",
+   "kind": "real",
+   "mounting": "mast",
+   "operationalPointId": "7d3c6b8d-51ac-8ec7-9a2a-dbf98045944f",
+   "at": {
+    "anchor": "station",
+    "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+    "station": 20,
+    "side": "right",
+    "offset": 3.1,
+    "direction": "up"
+   },
+   "sight": {
+    "required": 300,
+    "achievable": 420
+   },
+   "logicalSignals": [
+    {
+     "system": "ks",
+     "type": "multiSection",
+     "function": "entry",
+     "frames": [
+      {
+       "kind": "screen",
+       "aspects": [
+        {
+         "aspect": "Hp_0"
+        },
+        {
+         "aspect": "Ks_1"
+        },
+        {
+         "aspect": "Ks_2"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_3",
+         "symbol": "6"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_2",
+         "symbol": "H"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_1"
+        }
+       ]
+      }
+     ],
+     "signallingSpeeds": [
+      {
+       "routeId": "372c9796-b34f-8341-bd84-4fa3bc2a026d",
+       "speed": 60
+      }
+     ]
+    }
+   ],
+   "frames": [
+    {
+     "kind": "nameplate",
+     "aspects": []
+    }
+   ]
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/Signal",
+  "value": {
+   "id": "888dbab2-d734-8167-b0c3-42b59b729711",
+   "name": "A",
+   "kind": "real",
+   "mounting": "mast",
+   "operationalPointId": "7d3c6b8d-51ac-8ec7-9a2a-dbf98045944f",
+   "at": {
+    "anchor": "station",
+    "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+    "station": 20
+   },
+   "sight": {
+    "required": 300,
+    "achievable": 420
+   },
+   "logicalSignals": [
+    {
+     "system": "ks",
+     "type": "multiSection",
+     "function": "entry",
+     "frames": [
+      {
+       "kind": "screen",
+       "aspects": [
+        {
+         "aspect": "Hp_0"
+        },
+        {
+         "aspect": "Ks_1"
+        },
+        {
+         "aspect": "Ks_2"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_3",
+         "symbol": "6"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_2",
+         "symbol": "H"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_1"
+        }
+       ]
+      }
+     ],
+     "signallingSpeeds": [
+      {
+       "routeId": "372c9796-b34f-8341-bd84-4fa3bc2a026d",
+       "speed": 60
+      }
+     ]
+    }
+   ],
+   "frames": [
+    {
+     "kind": "nameplate",
+     "aspects": []
+    }
+   ]
+  },
+  "valid": false,
+  "paths": [
+   "/at"
+  ]
+ },
+ {
+  "ref": "signalling#/$defs/Signal",
+  "value": {
+   "id": "888dbab2-d734-8167-b0c3-42b59b729711",
+   "name": "A",
+   "kind": "real",
+   "mounting": "mast",
+   "operationalPointId": "7d3c6b8d-51ac-8ec7-9a2a-dbf98045944f",
+   "at": {
+    "anchor": "plane",
+    "easting": 500000,
+    "northing": 5700000,
+    "epsg": 25832,
+    "bearing": 90
+   },
+   "sight": {
+    "required": 300,
+    "achievable": 420
+   },
+   "logicalSignals": [
+    {
+     "system": "ks",
+     "type": "multiSection",
+     "function": "entry",
+     "frames": [
+      {
+       "kind": "screen",
+       "aspects": [
+        {
+         "aspect": "Hp_0"
+        },
+        {
+         "aspect": "Ks_1"
+        },
+        {
+         "aspect": "Ks_2"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_3",
+         "symbol": "6"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_2",
+         "symbol": "H"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_1"
+        }
+       ]
+      }
+     ],
+     "signallingSpeeds": [
+      {
+       "routeId": "372c9796-b34f-8341-bd84-4fa3bc2a026d",
+       "speed": 60
+      }
+     ]
+    }
+   ],
+   "frames": [
+    {
+     "kind": "nameplate",
+     "aspects": []
+    }
+   ]
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/Signal",
+  "value": {
+   "id": "888dbab2-d734-8167-b0c3-42b59b729711",
+   "name": "A",
+   "kind": "real",
+   "mounting": "mast",
+   "operationalPointId": "7d3c6b8d-51ac-8ec7-9a2a-dbf98045944f",
+   "at": {
+    "anchor": "station",
+    "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+    "station": 20,
+    "side": "right",
+    "offset": 3.1,
+    "direction": "up"
+   },
+   "sight": {
+    "required": 300,
+    "achievable": 420
+   },
+   "logicalSignals": [
+    {
+     "system": "ks",
+     "type": "multiSection",
+     "function": "entry",
+     "frames": [
+      {
+       "kind": "screen",
+       "aspects": [
+        {
+         "aspect": "Hp_0"
+        },
+        {
+         "aspect": "Ks_1"
+        },
+        {
+         "aspect": "Ks_2"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_3",
+         "symbol": "6"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_2",
+         "symbol": "H"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_1"
+        }
+       ]
+      }
+     ],
+     "signallingSpeeds": [
+      {
+       "routeId": "372c9796-b34f-8341-bd84-4fa3bc2a026d",
+       "speed": 60
+      }
+     ]
+    }
+   ],
+   "frames": [
+    {
+     "kind": "screen",
+     "aspects": []
+    }
+   ]
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/Signal",
+  "value": {
+   "id": "888dbab2-d734-8167-b0c3-42b59b729711",
+   "name": "A",
+   "kind": "fictive",
+   "mounting": "mast",
+   "operationalPointId": "7d3c6b8d-51ac-8ec7-9a2a-dbf98045944f",
+   "at": {
+    "anchor": "station",
+    "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+    "station": 20,
+    "side": "right",
+    "offset": 3.1,
+    "direction": "up"
+   },
+   "sight": {
+    "required": 300,
+    "achievable": 420
+   },
+   "logicalSignals": [
+    {
+     "system": "ks",
+     "type": "multiSection",
+     "function": "entry",
+     "frames": [
+      {
+       "kind": "screen",
+       "aspects": [
+        {
+         "aspect": "Hp_0"
+        },
+        {
+         "aspect": "Ks_1"
+        },
+        {
+         "aspect": "Ks_2"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_3",
+         "symbol": "6"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_2",
+         "symbol": "H"
+        }
+       ]
+      },
+      {
+       "kind": "indicator",
+       "aspects": [
+        {
+         "aspect": "Zs_1"
+        }
+       ]
+      }
+     ],
+     "signallingSpeeds": [
+      {
+       "routeId": "372c9796-b34f-8341-bd84-4fa3bc2a026d",
+       "speed": 60
+      }
+     ]
+    }
+   ],
+   "frames": [
+    {
+     "kind": "nameplate",
+     "aspects": []
+    }
+   ],
+   "function": "gate"
+  },
+  "valid": false,
+  "paths": [
+   "/function",
+   "/kind"
+  ]
+ },
+ {
+  "ref": "signalling#/$defs/Route",
+  "value": {
+   "id": "372c9796-b34f-8341-bd84-4fa3bc2a026d",
+   "name": "A–N1",
+   "kind": "train",
+   "trainType": "ZZ",
+   "startSignalId": "888dbab2-d734-8167-b0c3-42b59b729711",
+   "targetSignalId": "3ced77f1-79c4-84cf-9efd-6ecf8bd6971e",
+   "path": {
+    "trackIds": [
+     "628b49d9-6dcd-897a-830d-d4f597705899"
+    ]
+   },
+   "overlaps": [
+    {
+     "overlapId": "f1d7c029-4188-889a-8262-830983d3fac9",
+     "preferred": true
+    }
+   ],
+   "aspects": [
+    {
+     "signalId": "888dbab2-d734-8167-b0c3-42b59b729711",
+     "aspect": "Ks_1"
+    },
+    {
+     "signalId": "888dbab2-d734-8167-b0c3-42b59b729711",
+     "aspect": "Zs_3",
+     "symbol": "6"
+    }
+   ]
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/Route",
+  "value": {
+   "id": "372c9796-b34f-8341-bd84-4fa3bc2a026d",
+   "name": "A–N1",
+   "kind": "train",
+   "trainType": "ZZ",
+   "startSignalId": "888dbab2-d734-8167-b0c3-42b59b729711",
+   "targetSignalId": "3ced77f1-79c4-84cf-9efd-6ecf8bd6971e",
+   "path": {
+    "trackIds": [
+     "628b49d9-6dcd-897a-830d-d4f597705899"
+    ]
+   },
+   "overlaps": [
+    {
+     "preferred": true
+    }
+   ],
+   "aspects": [
+    {
+     "signalId": "888dbab2-d734-8167-b0c3-42b59b729711",
+     "aspect": "Ks_1"
+    },
+    {
+     "signalId": "888dbab2-d734-8167-b0c3-42b59b729711",
+     "aspect": "Zs_3",
+     "symbol": "6"
+    }
+   ]
+  },
+  "valid": false,
+  "paths": [
+   "/overlaps/0"
+  ]
+ },
+ {
+  "ref": "signalling#/$defs/Overlap",
+  "value": {
+   "id": "f1d7c029-4188-889a-8262-830983d3fac9",
+   "name": "N1/200",
+   "signalId": "3ced77f1-79c4-84cf-9efd-6ecf8bd6971e",
+   "path": {
+    "trackIds": [
+     "628b49d9-6dcd-897a-830d-d4f597705899",
+     "c4447403-8d45-8e40-a471-4afefa7bf8da"
+    ]
+   },
+   "end": {
+    "anchor": "station",
+    "trackId": "c4447403-8d45-8e40-a471-4afefa7bf8da",
+    "station": 100
+   },
+   "length": 120,
+   "gradient": -2.5,
+   "speed": 60,
+   "switches": [
+    {
+     "switchElementId": "9e659586-cebb-856f-871c-1164967c5918",
+     "locked": true
+    }
+   ],
+   "clearSectionIds": [
+    "29ab4da5-d303-837b-a9ea-0f2111603060"
+   ]
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/FlankProtection",
+  "value": {
+   "id": "66319679-5d9f-8f28-a29a-2993d7f1c108",
+   "requester": {
+    "switchElementId": "9e659586-cebb-856f-871c-1164967c5918",
+    "via": "left"
+   },
+   "protection": {
+    "signalId": "3ced77f1-79c4-84cf-9efd-6ecf8bd6971e"
+   }
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/FlankProtection",
+  "value": {
+   "id": "64e5725b-0c4c-80fc-8dd5-6e850aba5019",
+   "requester": {
+    "switchElementId": "9e659586-cebb-856f-871c-1164967c5918",
+    "via": "right"
+   },
+   "protection": {
+    "waived": true
+   }
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/FlankProtection",
+  "value": {
+   "id": "66319679-5d9f-8f28-a29a-2993d7f1c108",
+   "requester": {
+    "switchElementId": "9e659586-cebb-856f-871c-1164967c5918",
+    "via": "left"
+   },
+   "protection": {
+    "signalId": "3ced77f1-79c4-84cf-9efd-6ecf8bd6971e",
+    "switchElementId": "9e659586-cebb-856f-871c-1164967c5918",
+    "position": "left"
+   }
+  },
+  "valid": false,
+  "paths": [
+   "/protection"
+  ]
+ },
+ {
+  "ref": "signalling#/$defs/FlankProtection",
+  "value": {
+   "id": "66319679-5d9f-8f28-a29a-2993d7f1c108",
+   "requester": {
+    "switchElementId": "9e659586-cebb-856f-871c-1164967c5918",
+    "via": "left"
+   },
+   "protection": {
+    "waived": false
+   }
+  },
+  "valid": false,
+  "paths": [
+   "/protection"
+  ]
+ },
+ {
+  "ref": "signalling#/$defs/Balise",
+  "value": {
+   "id": "80d9cced-baff-8518-a617-5c03a9eaf88b",
+   "at": {
+    "anchor": "station",
+    "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+    "station": 200,
+    "side": "right",
+    "offset": 3.1,
+    "direction": "up"
+   },
+   "system": "pzb",
+   "kind": "speedCheck",
+   "signalId": "3ced77f1-79c4-84cf-9efd-6ecf8bd6971e",
+   "effect": "switchedBySignal",
+   "settings": {
+    "frequency": "2000",
+    "testSpeed": 50,
+    "measuringLength": 21.4,
+    "arrangement": "startFirst"
+   },
+   "routes": [
+    {
+     "routeId": "9d7038b0-dc3f-8443-ac76-a6323801b014",
+     "effect": "inactiveWhenSet"
+    }
+   ]
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/Balise",
+  "value": {
+   "id": "df5efa40-fe5e-859d-9c6a-25353e847ff3",
+   "name": "N1",
+   "at": {
+    "anchor": "station",
+    "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+    "station": 226,
+    "side": "right",
+    "offset": 3.1,
+    "direction": "up"
+   },
+   "system": "etcs",
+   "kind": "fixed",
+   "settings": {
+    "group": "N1",
+    "position": 1
+   },
+   "signalId": "3ced77f1-79c4-84cf-9efd-6ecf8bd6971e",
+   "effect": "permanent"
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/Balise",
+  "value": {
+   "id": "76041961-157e-8d98-b63b-f7d168782214",
+   "at": {
+    "anchor": "station",
+    "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+    "station": 20,
+    "side": "right",
+    "offset": 3.1,
+    "direction": "up"
+   },
+   "system": "pzb",
+   "kind": "magnet",
+   "settings": {
+    "frequency": [
+     "1000"
+    ]
+   },
+   "signalId": "888dbab2-d734-8167-b0c3-42b59b729711",
+   "effect": "switchedBySignal"
+  },
+  "valid": false,
+  "paths": [
+   "/settings/frequency"
+  ]
+ },
+ {
+  "ref": "signalling#/$defs/Balise",
+  "value": {
+   "id": "76041961-157e-8d98-b63b-f7d168782214",
+   "at": {
+    "anchor": "station",
+    "trackId": "628b49d9-6dcd-897a-830d-d4f597705899",
+    "station": 20,
+    "side": "right",
+    "offset": 3.1,
+    "direction": "up"
+   },
+   "system": "pzb",
+   "kind": "magnet",
+   "settings": {
+    "frequency": "1000"
+   },
+   "signalId": "888dbab2-d734-8167-b0c3-42b59b729711",
+   "effect": "switchedBySignal",
+   "frequency": "1000"
+  },
+  "valid": false,
+  "paths": [
+   "/"
+  ]
+ },
+ {
+  "ref": "signalling#/$defs/LogicalSignal",
+  "value": {
+   "system": "ks",
+   "type": "main",
+   "settings": {
+    "Nf": true
+   }
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/LogicalSignal",
+  "value": {
+   "type": "main"
+  },
+  "valid": false,
+  "paths": [
+   "/"
+  ]
+ },
+ {
+  "ref": "signalling#/$defs/StationBoundary",
+  "value": {
+   "id": "a23b2813-ba86-878f-828e-3e637d6d58c7",
+   "operationalPointId": "7d3c6b8d-51ac-8ec7-9a2a-dbf98045944f",
+   "marks": [
+    {
+     "signalId": "888dbab2-d734-8167-b0c3-42b59b729711"
+    }
+   ]
+  },
+  "valid": true,
+  "paths": []
+ },
+ {
+  "ref": "signalling#/$defs/StationBoundary",
+  "value": {
+   "id": "a23b2813-ba86-878f-828e-3e637d6d58c7",
+   "operationalPointId": "7d3c6b8d-51ac-8ec7-9a2a-dbf98045944f",
+   "marks": [
+    {
+     "signalId": "888dbab2-d734-8167-b0c3-42b59b729711",
+     "switchId": "60c5590f-72ee-8292-b954-5afc28bf63ca"
+    }
+   ]
+  },
+  "valid": false,
+  "paths": [
+   "/marks/0"
+  ]
+ },
+ {
+  "ref": "signalling#/$defs/TrackSection",
+  "value": {
+   "id": "44ad63f6-0af0-86db-afdd-e6d5186ef781",
+   "kind": "axleCounting",
+   "detectionPointIds": []
+  },
+  "valid": false,
+  "paths": [
+   "/detectionPointIds"
+  ]
+ }
+]

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { schematicLayout, schematicPlacer, schematicStrip } from '@rail-across/core/schematic'
-import { STATUS_COLOR } from '@rail-across/core/track'
+import { STATUS_COLOR, trackLength } from '@rail-across/core/track'
 import { labelOf } from '../model/domain.js'
 import { BaliseSymbol, DerailerSymbol, DetectionSymbol, SANS, SignalSymbol } from './planSymbols.jsx'
 import { isClearanceMarker } from '../model/clearanceMarkers.js'
@@ -29,7 +29,10 @@ const GAP = 52
 const SIDE = 12
 /** How far from a symbol a click still picks it [px on the screen]. */
 const PICK_PX = 14
-const LEG = 6
+/** The legs of a switch's triangle [units]. */
+const LEG = 10
+/** How near an end of its track an object still stands at that end [m]. */
+const END_REACH = 1
 /** How far from the reference a track may lie and still be drawn [m]. */
 const CORRIDOR = 1000
 const MIN_ZOOM = 0.002
@@ -125,6 +128,17 @@ export default function SchematicView({ net, platforms, domain, selection, highl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus])
 
+  // The buffer stops at the ends of their tracks: where, which way out, how the track runs there.
+  const buffers = useMemo(() => {
+    if (!place) return []
+    return (net.endMarks ?? []).filter(m => m.kind === 'buffer_stop').map(m => {
+      const track = layout.trackById.get(m.trackId)
+      const end = m.endpoint === 'END'
+      const p = track && place.at(m.trackId, end ? trackLength(track) : 0)
+      return p ? { id: m.id, x: p.x, y: p.y, out: (end ? 1 : -1) * p.dir, angle: p.angle } : null
+    }).filter(Boolean)
+  }, [net.endMarks, layout, place])
+
   // Every object of the domain where the strip has its track: its point, its side, which way it acts.
   const marks = useMemo(() => {
     if (!place) return []
@@ -136,7 +150,10 @@ export default function SchematicView({ net, platforms, domain, selection, highl
       const sy = sideY(loc.side, p.dir)
       // Along x the way it acts: with the stationing (up) or against it.
       const ax = (loc.direction === 'down' ? -1 : 1) * p.dir
-      out.push({ collection, obj, x: p.x, y: p.y, sy, ax, ...extra })
+      // At an end of its track: which way along x is out of it; 0 elsewhere.
+      const track = layout.trackById.get(loc.trackId)
+      const end = !track ? 0 : loc.station >= trackLength(track) - END_REACH ? p.dir : loc.station <= END_REACH ? -p.dir : 0
+      out.push({ collection, obj, x: p.x, y: p.y, sy, ax, angle: p.angle, end, ...extra })
     }
     // A clearance marker is the site plan's alone.
     for (const s of domain.collections.signals.filter(x => !isClearanceMarker(x))) put('signals', s, s.at, { symbol: signalSymbolOf(s) })
@@ -144,7 +161,7 @@ export default function SchematicView({ net, platforms, domain, selection, highl
     for (const b of domain.collections.balises) put('balises', b, b.at)
     for (const e of domain.collections.switchElements) if (e.derailer) put('switchElements', e, e.derailer.at)
     return out
-  }, [domain, place])
+  }, [domain, layout, place])
 
   if (!view || !layout || !strip) return <div ref={box} className="schema" />
   const { z } = view
@@ -154,8 +171,13 @@ export default function SchematicView({ net, platforms, domain, selection, highl
   const pts = (list) => list.map(([x, y], i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join('')
   const isSel = (collection, id) => (selection?.collection === collection && selection.id === id) || !!highlight?.ids?.includes(id)
 
-  /** Where a mark's symbol is drawn on the screen: on its track, or beside it on its side. */
+  /**
+   * Where a mark's symbol is drawn on the screen: on its track, a signal beside
+   * it on its side — a virtual one, which has no side, on the track, its circle
+   * about its point.
+   */
   const symbolAt = (mk) => {
+    if (mk.symbol?.kind === 'virtual') return [X(mk.x) - (mk.ax * symbolLength(mk.symbol)) / 2, Y(mk.y)]
     if (mk.collection === 'signals') return [X(mk.x), Y(mk.y) + (mk.sy || 1) * SIDE]
     return [X(mk.x), Y(mk.y)]
   }
@@ -257,6 +279,11 @@ export default function SchematicView({ net, platforms, domain, selection, highl
               }
               return <text key={`l${i}`} x={x} y={Y(it.y)} textAnchor="middle" className={`schema-switch-label${sel ? ' is-selected' : ''}`}>{it.t}</text>
             })}
+            {buffers.map(b => (
+              // A buffer stop: the bar across the end of its track.
+              <rect key={b.id} x={-3} y={-6} width={3.5} height={12} className="schema-buffer"
+                transform={`translate(${X(b.x).toFixed(1)},${Y(b.y).toFixed(1)}) rotate(${b.angle.toFixed(1)}) scale(${b.out},1)`} />
+            ))}
             {strip.items.filter(it => it.kind === 'label' && it.track && it.room * METRE > it.t.length * 6.5 + 10).map((it, i) => (
               <text key={`t${i}`} x={X(it.x)} y={Y(it.y)} textAnchor="middle" className="schema-track-label">{it.t}</text>
             ))}
@@ -312,12 +339,19 @@ function Mark({ mk, at: [x, y], sel, drafted, t }) {
   if (mk.collection === 'signals') {
     const name = mk.obj.name ? labelOf('signals', mk.obj, t) : null
     const len = symbolLength(mk.symbol)
+    const virtual = mk.symbol.kind === 'virtual'
     return (
       <g className={cls}>
         <g transform={`translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${mk.ax},1)`}>
           <SignalSymbol symbol={mk.symbol} ax={mk.ax} fg={fg} bg={bg} />
         </g>
-        {name && (
+        {name && virtual && (
+          // A virtual signal on its track, its name along the track: at an end of the track beyond it, elsewhere above it.
+          <text transform={`translate(${(x + (mk.ax * len) / 2).toFixed(1)},${y.toFixed(1)}) rotate(${(mk.angle ?? 0).toFixed(1)})`}
+            x={mk.end * (len / 2 + 4)} y={mk.end ? 0 : -7} dominantBaseline={mk.end ? 'central' : undefined}
+            textAnchor={mk.end > 0 ? 'start' : mk.end < 0 ? 'end' : 'middle'} className="schema-name" style={{ fontFamily: SANS }}>{name}</text>
+        )}
+        {name && !virtual && (
           // Beyond the screen, turned the way the signal acts, as the symbols' texts are: upright with the signal, its foot below.
           <text transform={`translate(${(x + mk.ax * (len + 7)).toFixed(1)},${y.toFixed(1)}) rotate(${90 * mk.ax})`} textAnchor="middle"
             dominantBaseline="central" className="schema-name" style={{ fontFamily: SANS }}>{name}</text>
@@ -326,8 +360,10 @@ function Mark({ mk, at: [x, y], sel, drafted, t }) {
     )
   }
   const sy = mk.sy || 1
+  // Turned with its track: on a switch's diagonal along it, not along the lanes.
+  const turn = mk.angle ? ` rotate(${mk.angle.toFixed(1)})` : ''
   return (
-    <g className={cls} transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`}>
+    <g className={cls} transform={`translate(${x.toFixed(1)},${y.toFixed(1)})${turn}`}>
       {mk.collection === 'detectionPoints' && <DetectionSymbol kind={mk.obj.kind} fg={fg} bg={bg} />}
       {mk.collection === 'balises' && <BaliseSymbol balise={mk.obj} sy={sy} fg={fg} bg={bg} />}
       {mk.collection === 'switchElements' && <DerailerSymbol sy={sy} fg={fg} />}

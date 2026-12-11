@@ -384,6 +384,11 @@ export function schematicLayout({
 
   // Lanes: outwards from the reference, each section one further out than the
   // sections of other strands on its side it overlaps and that lie nearer.
+  // Two that only meet at a switch — one ends where the other begins — lie end
+  // to end, not side by side: they may share a lane.
+  const switchesAt = (sc) => [net.nodeOfEnd.get(endKey(sc.track.id, 'BEGIN')), net.nodeOfEnd.get(endKey(sc.track.id, 'END'))].filter(Boolean)
+  const endToEnd = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) < LANE_CLEARANCE
+    && switchesAt(a).some(n => switchesAt(b).includes(n))
   const placed = ref.sections.map(sc => Object.assign(sc, { lane: 0 }))
   const laned = net.strands.filter(st => st !== ref && !st.connector && !st.outside)
   const pending = laned.flatMap(st => st.sections.filter(sc => sc.inside))
@@ -396,6 +401,7 @@ export function schematicLayout({
       if (o.strand === sc.strand) continue
       if (o.x1 + LANE_CLEARANCE < sc.x0 || sc.x1 + LANE_CLEARANCE < o.x0) continue
       if (o.lane !== 0 && Math.sign(o.lane) !== side) continue
+      if (endToEnd(o, sc)) continue
       overlaps = true
       lane = Math.max(lane, Math.abs(o.lane) + 1)
     }

@@ -41,6 +41,7 @@ html, body { margin: 0; background: var(--ui-surface); }
   vector-effect: non-scaling-stroke; stroke-width: max(0.8px, calc(2px * var(--schema-zoom, 1)));
 }
 .schema-wedge { fill: var(--plan-track); }
+.schema-buffer { fill: var(--plan-track); }
 .schema-platform { fill: var(--ui-bg); stroke: var(--plan-track); stroke-width: 0.8; }
 .schema-switch { fill: var(--plan-track); }
 .schema-switch.is-selected { fill: var(--color-primary); }

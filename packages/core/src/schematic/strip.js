@@ -34,8 +34,8 @@ export function switchNumber(name) {
  * { kind: 'fill', pts, status } (a switch's triangle), { kind: 'dot', x, y,
  * status }, { kind: 'label', x, y, t, track | switch, room }, { kind: 'switch',
  * x, y, sx, sy, t, status } (a number in the angle of its triangle), and
- * { kind: 'platform', x0, x1, y0, y1 }; and `nodeX`, the x each switch is
- * drawn at.
+ * { kind: 'platform', x0, x1, y0, y1, platform, platforms } (an island's two
+ * edges one item); and `nodeX`, the x each switch is drawn at.
  *
  * @param {object} layout    schematicLayout's
  * @param {object} o
@@ -209,12 +209,23 @@ export function schematicStrip(layout, { laneY: Y, dxOf, leg, gap, show = {}, si
   if (shown.platforms) {
     // A platform sits in the gap beside its track, its edges drawn along
     // both long sides, as the DB symbol has it.
+    // Two that face each other across one gap and overlap are the two edges
+    // of one island platform: one, from the one track to the other.
+    const drawn = []
     for (const pf of layout.platforms) {
       const y = Y(pf.lane)
       const s = pf.up ? -1 : 1
       const [near, far] = [y + s * size.platformNear * gap, y + s * size.platformFar * gap]
-      strip.push({ kind: 'platform', x0: pf.x0, x1: pf.x1, y0: Math.min(near, far), y1: Math.max(near, far), platform: pf.platform })
+      const it = { kind: 'platform', x0: pf.x0, x1: pf.x1, y0: Math.min(near, far), y1: Math.max(near, far), platform: pf.platform, platforms: [pf.platform] }
+      const island = drawn.find(o => o.x0 < it.x1 && it.x0 < o.x1 && o.y0 < it.y1 && it.y0 < o.y1)
+      if (island) {
+        Object.assign(island, {
+          x0: Math.min(island.x0, it.x0), x1: Math.max(island.x1, it.x1),
+          y0: Math.min(island.y0, it.y0), y1: Math.max(island.y1, it.y1), platforms: [...island.platforms, pf.platform],
+        })
+      } else drawn.push(it)
     }
+    strip.push(...drawn)
   }
   return { items: strip, nodeX }
 }

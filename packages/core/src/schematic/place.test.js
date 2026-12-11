@@ -15,12 +15,14 @@ describe('placing on the schematic strip', () => {
     expect(p.x).toBeCloseTo(900, 0)
     expect(p.y).toBeCloseTo(0)
     expect(p.dir).toBe(1)
+    expect(p.angle).toBeCloseTo(0)
   })
 
   it('keeps a station of the crossover on its diagonal', () => {
     const p = place.at('X', 30)
     expect(p.y).toBeLessThan(0)
     expect(p.y).toBeGreaterThan(-GAP)
+    expect(Math.abs(p.angle)).toBeCloseTo(45)
   })
 
   it('gives a stretch of a track between two stations', () => {

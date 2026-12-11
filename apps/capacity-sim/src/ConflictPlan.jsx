@@ -5,21 +5,47 @@ import { areaColor, BINDING_COLOR } from './plan.js'
 /**
  * The schematic plan of a stretch (decision 0014): the variant's net
  * as the core's schematic strip — its lines lanes along the longest, every
- * switch a diagonal —, on it the conflict areas coloured by how many trains
- * hold them and the binding elements of the critical chain, each with its
- * number. It shows the stretch's areas first; the wheel zooms along it, a
- * drag moves it.
+ * switch a 45° connection —, on it the conflict areas coloured by how many
+ * trains hold them and the binding elements of the critical chain, each with
+ * its number.
+ *
+ * As the Signalling Tool's schematic view it is drawn to one scale both
+ * ways — a metre along the lanes one unit, two lanes GAP apart — in a box of
+ * a fixed aspect ratio, and zoomed as a whole: its 45° connections and its
+ * proportions stay as they are. Its lines, marks and names keep their size
+ * on the screen. It shows the stretch's areas first; the wheel zooms about
+ * the pointer, a drag moves it.
  */
 
-/** The drawing's width, in its units; it is shown at the width of its box. */
-const W = 1000
-/** Spacing of two lanes, and the margin above and below [units]. */
-const GAP = 34
-const PAD = 40
+/** The box's width to its height. */
+const ASPECT = 3
+/** The box before it is measured [px]. */
+const SIZE = { w: 1000, h: 1000 / ASPECT }
+/** Spacing of two lanes [units, a metre each]. */
+const GAP = 52
+const LEG = 10
+/** The row of the places' names above the strip, and the room below it [px]. */
+const TOP = 24
+const BOTTOM = 16
 /** How much of the areas' width is added on either side, fitting them. */
 const MARGIN = 0.15
+const MIN_ZOOM = 0.002
+const MAX_ZOOM = 20
+const zoomed = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z))
 
 export default function ConflictPlan({ record, stations, marks, t }) {
+  const box = useRef(null)
+  const drawn = !!record?.tracks?.length
+  const [size, setSize] = useState(SIZE)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return undefined
+    const measure = () => { if (el.clientWidth) setSize({ w: el.clientWidth, h: el.clientHeight || el.clientWidth / ASPECT }) }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [drawn])
   const layout = useMemo(() => (record?.tracks?.length
     ? schematicLayout({ tracks: record.tracks, switches: record.switches ?? [], platforms: record.platforms ?? [] })
     : null), [record])
@@ -50,47 +76,54 @@ export default function ConflictPlan({ record, stations, marks, t }) {
     return [a - m, b + m]
   }, [layout, marks])
   const fitKey = fit.join('|')
-  const [view, setView] = useState({ key: null, range: fit })
-  const range = view.key === fitKey ? view.range : fit
+  // The view the user has zoomed or moved to, for these areas; else the areas fitted to the box, both ways.
+  const [moved, setMoved] = useState({ key: null })
+  const view = useMemo(() => {
+    if (moved.key === fitKey) return moved
+    const z = zoomed(Math.min(size.w / Math.max(fit[1] - fit[0], 1), (size.h - TOP - BOTTOM) / (span + 2 * GAP)))
+    return { z, tx: size.w / 2 - ((fit[0] + fit[1]) / 2) * z, ty: TOP + (size.h - TOP - BOTTOM) / 2 }
+  }, [moved, fitKey, fit, size, span])
+  // Drawn once to its scale: zooming shows it larger or smaller, it does not lay it out anew.
   const strip = useMemo(() => (layout
     ? schematicStrip(layout, {
-      laneY, dxOf: (dy) => Math.abs(dy) * (fit[1] - fit[0]) / W, leg: 8, gap: GAP,
+      laneY, dxOf: (dy) => Math.abs(dy), leg: LEG, gap: GAP,
       show: { trackNames: false }, sizes: { platformNear: 0.25, platformFar: 0.6 },
     })
-    : null), [layout, laneY, fit])
+    : null), [layout, laneY])
   const place = useMemo(() => (strip ? schematicPlacer(layout, strip) : null), [layout, strip])
   const drag = useRef(null)
-  const svg = useRef(null)
-  const shown = useRef(range)
-  useEffect(() => { shown.current = range })
-  // The wheel zooms about the pointer, not the page: a listener that may keep the page from scrolling.
+  const shown = useRef(view)
+  useEffect(() => { shown.current = view })
+  // The wheel zooms about the pointer, both ways, not the page: a listener that may keep the page from scrolling.
   useEffect(() => {
-    const el = svg.current
+    const el = box.current
     if (!el) return undefined
     const zoom = (e) => {
       e.preventDefault()
-      const r = shown.current
-      const box = el.getBoundingClientRect()
-      const at = r[0] + ((e.clientX - box.left) / box.width) * (r[1] - r[0])
-      const k = e.deltaY > 0 ? 1.25 : 0.8
-      setView({ key: fitKey, range: [at - (at - r[0]) * k, at + (r[1] - at) * k] })
+      const v = shown.current
+      const r = el.getBoundingClientRect()
+      const px = e.clientX - r.left, py = e.clientY - r.top
+      const z = zoomed(v.z * Math.exp(-e.deltaY * 0.0015))
+      setMoved({ key: fitKey, z, tx: px - ((px - v.tx) / v.z) * z, ty: py - ((py - v.ty) / v.z) * z })
     }
     el.addEventListener('wheel', zoom, { passive: false })
     return () => el.removeEventListener('wheel', zoom)
   }, [fitKey, place])
   if (!layout || !place) return <p className="ui-muted">{t('plan_none')}</p>
 
-  const H = span + 2 * PAD + 20
-  const X = (x) => ((x - range[0]) / (range[1] - range[0])) * W
-  const Y = (y) => y + PAD + 20 + span / 2
+  const { w: W, h: H } = size
+  const X = (x) => view.tx + x * view.z
+  const Y = (y) => view.ty + y * view.z
   const pts = (list) => list.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')
   const lineOf = (s) => place.stretch(s.trackId, s.lo, s.hi)
-  const down = (e) => { drag.current = { x: e.clientX, range, width: e.currentTarget.getBoundingClientRect().width } }
+  const down = (e) => {
+    drag.current = { x: e.clientX, y: e.clientY, view }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
   const move = (e) => {
     const d = drag.current
     if (!d) return
-    const dx = ((e.clientX - d.x) / d.width) * (d.range[1] - d.range[0])
-    setView({ key: fitKey, range: [d.range[0] - dx, d.range[1] - dx] })
+    setMoved({ ...d.view, key: fitKey, tx: d.view.tx + e.clientX - d.x, ty: d.view.ty + e.clientY - d.y })
   }
   // The places' names above the lanes, where the strip has a track of theirs.
   const names = (stations ?? []).filter(s => s.kind !== 'end').map(s => {
@@ -101,36 +134,38 @@ export default function ConflictPlan({ record, stations, marks, t }) {
 
   return (
     <div className="cap-plan">
-      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} onPointerDown={down} onPointerMove={move} onPointerUp={() => { drag.current = null }}
-        onPointerLeave={() => { drag.current = null }} role="img" aria-label={t('plan')}>
-        <rect width={W} height={H} fill="transparent" />
-        {strip.items.map((it, i) => {
-          if (it.kind === 'line') return <polyline key={i} points={pts(it.pts)} fill="none" stroke="#9aa0ad" strokeWidth={1.5} />
-          if (it.kind === 'fill') return <polygon key={i} points={pts(it.pts)} fill="#9aa0ad" />
-          if (it.kind === 'platform') return <rect key={i} x={Math.min(X(it.x0), X(it.x1))} y={Y(it.y0)} width={Math.abs(X(it.x1) - X(it.x0))} height={Math.max(Y(it.y1) - Y(it.y0), 1)} fill="#dfe3ea" />
-          return null
-        })}
-        {marks.areas.flatMap(a => a.stretches.map((s, j) => (
-          <polyline key={`${a.key}-${j}`} points={pts(lineOf(s))} fill="none" stroke={areaColor(a.trains)} strokeWidth={7} strokeOpacity={0.75} strokeLinecap="round">
-            <title>{t('area_title', { n: a.trains })}</title>
-          </polyline>
-        )))}
-        {marks.binding.flatMap(b => b.stretches.map((s, j) => (
-          <polyline key={`b-${b.after}-${j}`} points={pts(lineOf(s))} fill="none" stroke={BINDING_COLOR} strokeWidth={3.5} strokeLinecap="round" />
-        )))}
-        {[...new Map(marks.binding.map(b => [b.n, b])).values()].map(b => {
-          const s = b.stretches[0]
-          const p = s && place.at(s.trackId, (s.lo + s.hi) / 2)
-          if (!p) return null
-          return (
-            <g key={`n-${b.n}`} transform={`translate(${X(p.x)},${Y(p.y) - 14})`}>
-              <circle r={8} fill={BINDING_COLOR} />
-              <text textAnchor="middle" dy={4} fill="#fff" fontSize={10} fontWeight={600}>{b.n}</text>
-            </g>
-          )
-        })}
-        {names.map((n, i) => <text key={i} x={n.x} y={14} textAnchor="middle" className="cap-plan-name">{n.name}</text>)}
-      </svg>
+      <div ref={box} className="cap-plan-box" style={{ aspectRatio: ASPECT }}>
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} onPointerDown={down} onPointerMove={move} onPointerUp={() => { drag.current = null }}
+          onPointerCancel={() => { drag.current = null }} role="img" aria-label={t('plan')}>
+          <rect width={W} height={H} fill="transparent" />
+          {strip.items.map((it, i) => {
+            if (it.kind === 'line') return <polyline key={i} points={pts(it.pts)} fill="none" stroke="#9aa0ad" strokeWidth={1.5} />
+            if (it.kind === 'fill') return <polygon key={i} points={pts(it.pts)} fill="#9aa0ad" />
+            if (it.kind === 'platform') return <rect key={i} x={Math.min(X(it.x0), X(it.x1))} y={Y(it.y0)} width={Math.abs(X(it.x1) - X(it.x0))} height={Math.max(Y(it.y1) - Y(it.y0), 1)} fill="#dfe3ea" />
+            return null
+          })}
+          {marks.areas.flatMap(a => a.stretches.map((s, j) => (
+            <polyline key={`${a.key}-${j}`} points={pts(lineOf(s))} fill="none" stroke={areaColor(a.trains)} strokeWidth={7} strokeOpacity={0.75} strokeLinecap="round">
+              <title>{t('area_title', { n: a.trains })}</title>
+            </polyline>
+          )))}
+          {marks.binding.flatMap(b => b.stretches.map((s, j) => (
+            <polyline key={`b-${b.after}-${j}`} points={pts(lineOf(s))} fill="none" stroke={BINDING_COLOR} strokeWidth={3.5} strokeLinecap="round" />
+          )))}
+          {[...new Map(marks.binding.map(b => [b.n, b])).values()].map(b => {
+            const s = b.stretches[0]
+            const p = s && place.at(s.trackId, (s.lo + s.hi) / 2)
+            if (!p) return null
+            return (
+              <g key={`n-${b.n}`} transform={`translate(${X(p.x)},${Y(p.y) - 14})`}>
+                <circle r={8} fill={BINDING_COLOR} />
+                <text textAnchor="middle" dy={4} fill="#fff" fontSize={10} fontWeight={600}>{b.n}</text>
+              </g>
+            )
+          })}
+          {names.map((n, i) => <text key={i} x={n.x} y={14} textAnchor="middle" className="cap-plan-name">{n.name}</text>)}
+        </svg>
+      </div>
       <div className="cap-plan-legend">
         {[2, 3, 4].map(n => <span key={n}><i style={{ background: areaColor(n) }} />{t(n >= 4 ? 'legend_area_more' : 'legend_area_n', { n })}</span>)}
         <span><i style={{ background: BINDING_COLOR }} />{t('legend_binding')}</span>

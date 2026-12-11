@@ -51,4 +51,24 @@ describe('schematic layout', () => {
     expect(f.outside).toBe(true)
     expect(f.lane).toBeUndefined()
   })
+
+  it('lets two tracks that only meet at a switch share a lane', () => {
+    // A branch off the main line leads to a switch whose through track runs on
+    // and whose siding runs back beside the branch: the track beyond keeps the
+    // branch's lane, the siding beside the branch takes the next.
+    const sw = (name, a, b1, b2) => ({ switchId: name, kind: 'switch', formVersion: 1, name, ports: { A: { trackId: a[0], endpoint: a[1] }, B1: { trackId: b1[0], endpoint: b1[1] }, B2: { trackId: b2[0], endpoint: b2[1] } } })
+    const at = (dx, dy) => [Math.atan2(dx, dy) * 180 / Math.PI, Math.hypot(dx, dy)]
+    const net = [
+      straight('M1', 0, 0, 90, 400), straight('M2', 400, 0, 90, 1600),
+      straight('C', 400, 0, ...at(60, -4.5)),
+      straight('K', 420, -6, ...at(40, 1.5)),
+      straight('T', 460, -4.5, ...at(940, -3.5)),
+    ]
+    const sws = [sw('A', ['M1', 'END'], ['C', 'BEGIN'], ['M2', 'BEGIN']), sw('B', ['T', 'BEGIN'], ['K', 'END'], ['C', 'END'])]
+    const l = schematicLayout({ tracks: net, switches: sws })
+    const lane = (id) => l.sectionOfTrack.get(id).lane
+    expect(lane('C')).toBe(-1)
+    expect(lane('K')).toBe(-2)
+    expect(lane('T')).toBe(-1)
+  })
 })

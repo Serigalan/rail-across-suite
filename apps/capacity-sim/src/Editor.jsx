@@ -13,7 +13,7 @@ import { useTexts } from './i18n.js'
 import { api } from './api.js'
 import { projectsUrl } from './suite.js'
 import Diagram from './Diagram.jsx'
-import ConflictPlan from './ConflictPlan.jsx'
+import ConflictPlan, { StationPlan } from './ConflictPlan.jsx'
 import { planMarks } from './plan.js'
 import { busiestHour, minutes, percent, periodText, resourceLabel, stageName } from './study.js'
 import { HomeIcon, LogoIcon, SettingsIcon, StationIcon, StretchIcon, StudyIcon } from './icons.jsx'
@@ -157,10 +157,10 @@ export default function Editor({ project, variants, initialVariant }) {
           )}
           {station && (
             <div className="cap-sides">
-              <StationView t={t} language={language} name={sideName(study.variantId, study.stage)} trackName={trackName}
+              <StationView t={t} language={language} name={sideName(study.variantId, study.stage)} trackName={trackName} side={a}
                 held={stationOccupancy(station, trains, a.runs, a.record, period)} />
               {study.compareId && b.record && (
-                <StationView t={t} language={language} name={sideName(study.compareId, study.compareStage)} trackName={trackName}
+                <StationView t={t} language={language} name={sideName(study.compareId, study.compareStage)} trackName={trackName} side={b}
                   held={stationOccupancy(station, trains, b.runs, b.record, period)} />
               )}
             </div>
@@ -320,10 +320,15 @@ function Overview({ t, language, stretches, analysesA, analysesB, compare, choos
   )
 }
 
-function StationView({ t, language, name, held, trackName }) {
+function StationView({ t, language, name, held, trackName, side }) {
   return (
     <div>
       <p className="ui-muted">{name}</p>
+      {/* The station's sketch: its tracks and sections on the schematic plan, coloured by how much they are held. */}
+      {side.record && (
+        <StationPlan record={side.record} stations={side.stations} held={held} language={language} t={t}
+          label={(resource) => resourceLabel(resource, trackName, t)} />
+      )}
       <table className="cap-table">
         <thead><tr><th>{t('resource')}</th><th className="num">{t('held')}</th><th className="num">{t('rate')}</th><th className="num">{t('stretch_trains', { n: '' }).trim()}</th></tr></thead>
         <tbody>{held.map(r => (

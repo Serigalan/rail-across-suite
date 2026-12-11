@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { busiestHour, minutes, percent, periodText, resourceLabel, stageName } from './study.js'
 import { linkedRequest, projectsUrl } from './suite.js'
 import Diagram from './Diagram.jsx'
-import ConflictPlan from './ConflictPlan.jsx'
-import { planMarks, resourceStretches } from './plan.js'
+import ConflictPlan, { StationPlan } from './ConflictPlan.jsx'
+import { planMarks, rateColor, resourceStretches } from './plan.js'
 import { textsFor } from './i18n.js'
 import { net } from '../../../packages/running-times/test/net.js'
 
@@ -73,5 +73,16 @@ describe('the Kapazitäts-Sim\'s figures as it shows them', () => {
     expect(svg.match(/stroke="#6f2dbd"/g)).toHaveLength(3)
     expect(svg).toContain('>1<')
     expect(svg).toContain('>2<')
+  })
+
+  it('sketches a station: its tracks on the schematic plan, coloured by how much they are held', () => {
+    expect([0.1, 0.45, 0.7, 0.9].map(rateColor)).toEqual(['#7fbf7b', '#f1c40f', '#e67e22', '#c0392b'])
+    const held = [{ resource: 'track:L:1500-2400', rate: 0.9, held: 3240, trains: ['a', 'b'] }, { resource: 'track:C1:0-300', rate: 0.1, held: 360, trains: ['a'] }]
+    const { t } = textsFor('de')
+    const svg = renderToStaticMarkup(<StationPlan record={net} stations={[]} held={held} language="de" label={(r) => r} t={t} />)
+    expect(svg).toContain('stroke="#c0392b"')
+    expect(svg).toContain('stroke="#7fbf7b"')
+    expect(svg).toContain('track:L:1500-2400: 90,0 % · 2 Züge')
+    expect(svg).toContain('ab 85 % belegt')
   })
 })

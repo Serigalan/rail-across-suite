@@ -12,7 +12,8 @@ blocking times
   critical chain — where each train's blocking time touches the one's before —, on a schematic plan of the variant
   ([decision 0013](../../docs/decisions/0013-capacity.md)), the schematic view the Signalling-Tool shows
   (`@rail-across/plan/schematic`) in a box of a fixed aspect ratio;
-- how long each track and track section of a **station** is held;
+- how long each track and track section of a **station** is held, as a table and on a sketch of the station —
+  the same schematic view, its tracks coloured by how much of the period they are held;
 - the same for **another variant or stage** beside it.
 
 What computes is the core's Rust module (`crates/capacity`, through `@rail-across/capacity`); the trains run with

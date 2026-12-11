@@ -76,14 +76,14 @@ describe('the Signalling-Tool', () => {
     expect(render({ readOnly: true })).not.toContain('ui-commit')
   })
 
-  it('names its rail as the Layout-Tool does: the signal and the tool, the history, the way to the infrastructure editor', () => {
+  it('names its rail as the Layout-Tool does: the signal and the tool, the history, the way to the projects', () => {
     const html = render()
     expect(html).toContain('<span class="ui-rail-brand-name">Signalling-Tool</span>')
     expect(html).toContain('<span class="ui-rail-label">Signale</span>')
     expect(html).toContain('aria-label="Rückgängig"')
     expect(html).toContain('aria-label="Verlauf"')
     expect(html).toContain('aria-label="Wiederholen"')
-    expect(html).toContain('<span class="ui-rail-label">Infrastruktur-Editor</span>')
+    expect(html).toContain('<span class="ui-rail-label">Zu den Projekten</span>')
     expect(html).not.toContain('Startseite')
   })
 
@@ -134,7 +134,7 @@ describe('the Signalling-Tool', () => {
     const html = render()
     const rail = html.slice(html.indexOf('<nav class="ui-rail"'), html.indexOf('</nav>'))
     const at = (label) => rail.indexOf(`<span class="ui-rail-label">${label}</span>`)
-    const order = ['Kartenebenen', 'Signale', 'Gleisfreimeldung', 'Balisen/Magnete', 'Bearbeiten', 'Bahnhöfe', 'Weichen', 'Fahrstraßen', 'Prüfung', 'Datenaustausch', 'Infrastruktur-Editor', 'Einstellungen'].map(at)
+    const order = ['Kartenebenen', 'Signale', 'Gleisfreimeldung', 'Balisen/Magnete', 'Bearbeiten', 'Bahnhöfe', 'Weichen', 'Fahrstraßen', 'Prüfung', 'Datenaustausch', 'Zu den Projekten', 'Einstellungen'].map(at)
     expect(order.every(i => i > 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     // A line after the map layers, after balises, after editing, after routes, and above the foot; the stations above the switches.

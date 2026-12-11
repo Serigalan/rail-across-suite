@@ -456,7 +456,7 @@ export default function Editor({ project, variant, head, copy: opened, readOnly 
             </RailRow>
             <RailDivider />
           </>}
-          <RailButton icon={<HomeIcon />} label={t('infrastructure')} onClick={home} />
+          <RailButton icon={<HomeIcon />} label={t('to_projects')} onClick={home} />
           <RailButton icon={<SettingsIcon />} label={t('section_settings')} pressed={section === 'settings'} onClick={() => open('settings')} />
         </>}
       />

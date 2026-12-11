@@ -6,6 +6,7 @@ import { createContext, useContext } from 'react'
 const de = {
   tool: 'Fahrzeug-Editor',
   suite: 'Rail-Across-Suite',
+  to_projects: 'Zu den Projekten',
   to_suite: 'Zur Startseite',
   loading: 'Wird geladen …',
   load_failed: 'Die Fahrzeuge ließen sich nicht laden: {error}',
@@ -159,6 +160,7 @@ const de = {
 const en = {
   tool: 'Rolling stock editor',
   suite: 'Rail-Across-Suite',
+  to_projects: 'To the projects',
   to_suite: 'To the start page',
   loading: 'Loading …',
   load_failed: 'The vehicles could not be loaded: {error}',

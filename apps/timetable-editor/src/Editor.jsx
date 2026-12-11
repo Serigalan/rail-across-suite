@@ -269,7 +269,7 @@ export default function Editor({ project, variant, revision, record, local, init
         </>}
         bottom={<>
           <RailDivider />
-          <RailButton icon={<HomeIcon />} label={t('suite_timetables')} onClick={leave} />
+          <RailButton icon={<HomeIcon />} label={t('to_projects')} onClick={leave} />
           <RailButton icon={<SettingsIcon />} label={t('section_settings')} pressed={section === 'settings'} onClick={() => show('settings')} />
         </>}
       />

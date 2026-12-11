@@ -29,7 +29,7 @@ export default function Editor() {
         top={<RailButton icon={<TrainIcon />} label={t('section_vehicles')} pressed={section === 'vehicles'} onClick={() => show('vehicles')} />}
         bottom={<>
           <RailDivider />
-          <RailButton icon={<HomeIcon />} label={t('to_suite')} onClick={home} />
+          <RailButton icon={<HomeIcon />} label={t('to_projects')} onClick={home} />
           <RailButton icon={<SettingsIcon />} label={t('section_settings')} pressed={section === 'settings'} onClick={() => show('settings')} />
         </>}
       />

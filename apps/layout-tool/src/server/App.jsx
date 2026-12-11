@@ -157,7 +157,7 @@ function Shell() {
   }
   if (page === 'map' && project) {
     return (
-      <MapWorkspace onHome={() => toProjects()} beforeHome={wc.close} homeKey="tooltip_infrastructure" resetKey={wc.replaced}
+      <MapWorkspace onHome={() => toProjects()} beforeHome={wc.close} homeKey="tooltip_projects" resetKey={wc.replaced}
         renderExtras={(map) => <WorkingCopyLayer wc={wc} {...map} />}
         /* what was changed outside a form — a band, a profile, the element table, an undo — committed at the panel's foot */
         panelFoot={wc.wc && wc.draft.length ? <CommitFoot language={language} draft={wc.draft.length} busy={wc.busy} onDiscard={wc.discardUncommitted} onCommit={wc.commit} /> : null} />

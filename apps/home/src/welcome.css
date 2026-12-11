@@ -1,0 +1,108 @@
+/* The front page of Rail-Across (Welcome.jsx): the bar, the hero with the
+   carousel, the modules' cards, the online version, the foot. The suite's
+   colours and buttons come from ui.css. Everything lies in one column as wide
+   as the sections (--wl-width), the bar's content too. */
+
+.wl { --wl-width: 1200px; --wl-pad: clamp(16px, 4vw, 48px); min-height: 100vh; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); }
+.wl a { color: inherit; }
+.wl h1, .wl h2, .wl h3, .wl h4 { margin: 0; }
+
+/* the bar */
+.wl-nav {
+  position: sticky; top: 0; z-index: 5;
+  background: color-mix(in srgb, var(--ui-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--ui-border);
+}
+.wl-nav-inner {
+  display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+  max-width: var(--wl-width); margin: 0 auto; padding: 8px var(--wl-pad);
+}
+.wl-brand { display: flex; }
+.wl-logo { height: 64px; width: auto; aspect-ratio: 320 / 220; color: var(--ui-fg); }
+.wl-links { display: flex; gap: 24px; flex-wrap: wrap; }
+.wl-links a { text-decoration: none; color: var(--ui-muted); font-size: 15px; }
+.wl-links a:hover { color: var(--color-primary); }
+.wl-nav-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.wl-language { display: flex; gap: 2px; }
+.wl-language button { border: 0; background: none; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--ui-muted); cursor: pointer; border-radius: 4px; }
+.wl-language button:hover { background: var(--ui-hover); }
+.wl-language .wl-current { color: var(--color-primary); font-weight: 600; }
+
+/* the hero */
+.wl-hero {
+  display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 56px); align-items: center;
+  max-width: var(--wl-width); margin: 0 auto; padding: clamp(40px, 6vw, 80px) var(--wl-pad);
+}
+.wl-eyebrow { margin: 0 0 12px; color: var(--color-primary); font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+.wl-hero h1 { font-size: clamp(32px, 4vw, 50px); line-height: 1.08; letter-spacing: -0.02em; }
+.wl-lead { margin: 20px 0 0; font-size: 17px; line-height: 1.6; color: var(--ui-muted); max-width: 38em; }
+.wl-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+.wl .wl-big { padding: 10px 20px; font-size: 15px; text-decoration: none; }
+.wl a.ui-btn { text-decoration: none; display: inline-flex; align-items: center; }
+.wl a.ui-btn-primary { color: #fff; }
+.wl-hint { margin: 12px 0 0; font-size: 13px; color: var(--ui-muted); }
+
+/* the carousel: the pictures on top of each other, the current one shown */
+.wl-carousel { margin: 0; min-width: 0; }
+.wl-slides {
+  position: relative; aspect-ratio: 2000 / 1030; overflow: hidden;
+  border: 1px solid var(--ui-border); border-radius: 14px; background: #fff;
+  box-shadow: 0 12px 36px rgba(48, 51, 131, .14);
+}
+.wl-slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; }
+.wl-slide-current { opacity: 1; visibility: visible; transition: opacity .6s ease, visibility 0s; }
+.wl-slide img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.wl-arrow {
+  position: absolute; top: 50%; translate: 0 -50%;
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-bg) 88%, transparent); color: var(--ui-fg);
+  font-size: 22px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .15s;
+}
+.wl-arrow-back { left: 10px; }
+.wl-arrow-next { right: 10px; }
+.wl-slides:hover .wl-arrow, .wl-arrow:focus-visible { opacity: 1; }
+.wl-arrow:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.wl-carousel-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--ui-muted); }
+.wl-dots { display: flex; gap: 6px; flex-shrink: 0; }
+.wl-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: var(--ui-border); cursor: pointer; transition: width .2s, background .2s; }
+.wl-dots button:hover { background: var(--ui-muted); }
+.wl-dots .wl-dot-current { width: 22px; background: var(--color-primary); }
+@media (prefers-reduced-motion: reduce) {
+  .wl-slide, .wl-slide-current { transition: none; }
+}
+
+/* the sections */
+.wl-section { max-width: var(--wl-width); margin: 0 auto; padding: clamp(40px, 6vw, 80px) var(--wl-pad); scroll-margin-top: 80px; }
+.wl-section h2 { font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.01em; }
+.wl-section-text { margin: 12px 0 0; max-width: 46em; font-size: 16px; line-height: 1.6; color: var(--ui-muted); }
+.wl-band { max-width: none; background: var(--ui-surface); border-block: 1px solid var(--ui-border); }
+.wl-band-inner { max-width: var(--wl-width); margin: 0 auto; }
+.wl-group { margin: 32px 0 12px !important; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); }
+
+/* the modules' cards */
+.wl-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.wl-card { padding: 18px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--ui-bg); transition: border-color .15s, box-shadow .15s; }
+.wl-card:hover { border-color: var(--color-primary); box-shadow: 0 6px 20px rgba(48, 51, 131, .1); }
+.wl-card-icon { display: inline-flex; color: var(--color-primary); }
+.wl-card-icon svg { width: 40px; height: 40px; }
+.wl-card h4 { margin-top: 8px; font-size: 16px; }
+.wl-card p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--ui-muted); }
+
+/* the online version */
+.wl-points { margin: 20px 0 24px; padding: 0; list-style: none; display: grid; gap: 10px; }
+.wl-points li { position: relative; padding-left: 26px; line-height: 1.45; font-size: 15px; }
+.wl-points li::before { content: '✓'; position: absolute; left: 0; color: var(--ui-ok); font-weight: 700; }
+
+/* the foot */
+.wl-footer { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 16px 40px; border-top: 1px solid var(--ui-border); color: var(--ui-muted); font-size: 13px; }
+.wl-footer-logo { height: 64px; width: auto; aspect-ratio: 320 / 220; color: var(--ui-fg); }
+.wl-footer p { margin: 0; }
+
+@media (max-width: 860px) {
+  .wl-hero { grid-template-columns: 1fr; }
+  .wl-logo { height: 56px; }
+}
+@media (max-width: 560px) {
+  .wl-nav .wl-links { display: none; }
+}

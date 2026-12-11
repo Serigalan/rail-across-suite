@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import LineForm from './CreateElementPanel/LineForm'
+import CurvedLineForm from './CreateElementPanel/CurvedLineForm'
+import ParallelLineForm from './CreateElementPanel/ParallelLineForm'
+import ParallelTrackForm from './CreateElementPanel/ParallelTrackForm'
+import EndMarkForm from './CreateElementPanel/EndMarkForm'
+import {
+  CreateLineIcon, CreateArcIcon, CreateParallelIcon, CreateParallelTrackIcon, BufferStopIcon, BoundaryIcon,
+} from '../icons'
+import { useI18n } from '../../locales/i18nContext'
+import BackButton from './BackButton'
+import { BOUNDARY } from '@rail-across/core/track'
+
+/**
+ * Creating elements and track ends (buffer stops, boundaries of the planning
+ * area) in one panel — the platforms are the Civil-Tool's (decision 0008): the menu keeps the headings, separated by the gray line, and a tool click opens that
+ * tool's form. The groups share the panel the way the switch panel's tools do
+ * — one menu, one back. Connecting to a track end is in the splice panel.
+ */
+export default function CreatePanel() {
+  const { t } = useI18n()
+  const [page, setPage] = useState('menu')
+  const back = () => setPage('menu')
+
+  if (page === 'straight') return (
+    <>
+      <BackButton onBack={back} />
+      <h2>{t('create_straight_line')}</h2>
+      <LineForm onDone={() => setPage('menu')} />
+    </>
+  )
+
+  if (page === 'curved') return (
+    <>
+      <BackButton onBack={back} />
+      <h2>{t('create_curved_line')}</h2>
+      <CurvedLineForm onDone={() => setPage('menu')} />
+    </>
+  )
+
+  if (page === 'parallel') return (
+    <>
+      <BackButton onBack={back} />
+      <h2>{t('create_parallel')}</h2>
+      <ParallelLineForm onDone={() => setPage('menu')} />
+    </>
+  )
+
+  if (page === 'parallel_track') return (
+    <>
+      <BackButton onBack={back} />
+      <h2>{t('create_parallel_track')}</h2>
+      <ParallelTrackForm onDone={() => setPage('menu')} />
+    </>
+  )
+
+  if (page === 'buffer_stop') return (
+    <>
+      <BackButton onBack={back} />
+      <h2>{t('buffer_stop_create')}</h2>
+      <EndMarkForm onCommitted={back} />
+    </>
+  )
+
+  if (page === 'boundary') return (
+    <>
+      <BackButton onBack={back} />
+      <h2>{t('boundary_create')}</h2>
+      <EndMarkForm kind={BOUNDARY} onCommitted={back} />
+    </>
+  )
+
+  return (
+    <>
+      <h2>{t('create_element')}</h2>
+      <div className="create-element-options">
+        <button className="ui-btn ui-btn-option" onClick={() => setPage('straight')}>
+          <CreateLineIcon />
+          {t('create_straight_line')}
+        </button>
+        <button className="ui-btn ui-btn-option" onClick={() => setPage('curved')}>
+          <CreateArcIcon />
+          {t('create_curved_line')}
+        </button>
+        <button className="ui-btn ui-btn-option" onClick={() => setPage('parallel')}>
+          <CreateParallelIcon />
+          {t('create_parallel')}
+        </button>
+        <button className="ui-btn ui-btn-option" onClick={() => setPage('parallel_track')}>
+          <CreateParallelTrackIcon />
+          {t('create_parallel_track')}
+        </button>
+      </div>
+      <hr className="divider divider-wide" />
+      <h2>{t('buffer_stop_section')}</h2>
+      <div className="create-element-options">
+        <button className="ui-btn ui-btn-option" onClick={() => setPage('buffer_stop')}>
+          <BufferStopIcon />
+          {t('buffer_stop_create')}
+        </button>
+        <button className="ui-btn ui-btn-option" onClick={() => setPage('boundary')}>
+          <BoundaryIcon />
+          {t('boundary_create')}
+        </button>
+      </div>
+    </>
+  )
+}

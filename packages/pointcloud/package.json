@@ -1,0 +1,31 @@
+{
+  "name": "@rail-across/pointcloud",
+  "private": true,
+  "version": "1.0.0-alpha.0",
+  "description": "Point clouds of Rail-Across-Suite: the import (LAS/LAZ and E57) as a WebAssembly module, tiles, sections, rail detection and tracing, registration, clearance scans",
+  "license": "LGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./native": "./src/native.js",
+    "./native/node": "./src/nativeNode.js",
+    "./local": "./src/local/index.js",
+    "./wasm/*": "./wasm/*",
+    "./src/*": "./src/*",
+    "./test/*": "./test/*"
+  },
+  "scripts": {
+    "wasm": "node scripts/wasm.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@rail-across/core": "*",
+    "fflate": "^0.8.3"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

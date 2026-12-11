@@ -1,0 +1,24 @@
+{
+  "name": "@rail-across/working-copy",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The local working copy of a variant, in the browser's IndexedDB: one per variant, shared by the suite's tools and its start page — and what is committed of a project's timetables and of the vehicles (./kept)",
+  "license": "LGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./kept": "./src/kept.js"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@rail-across/core": "*"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

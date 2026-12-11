@@ -1,0 +1,63 @@
+/* Import forms: file pickers, the ProVI axis list; and the info panel. */
+
+/* A file picker is a label styled as a button, and a check box row is a label
+   too: inside a form field neither takes the field caption's look. */
+.form-field label.ui-btn {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.form-field label.transition-curve-row {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.transition-curve-row span {
+  font-family: var(--font-ui);
+  font-size: var(--fs-m);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+/* ProVI import — the archive's axes to pick from, one row each. */
+.provi-axis-list {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 2px 0;
+}
+
+.provi-axis-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 6px;
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--font-ui);
+  font-size: var(--fs-s);
+}
+
+.provi-axis-row:hover {
+  background: #f0f0f8;
+}
+
+.provi-axis-name {
+  font-weight: 600;
+  color: var(--color-text);
+  min-width: 64px;
+}
+
+.provi-axis-title {
+  color: #666;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* The speed ranges along a run (data exchange). */
+.speed-ranges-table { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.speed-ranges-table th, .speed-ranges-table td { padding: 2px 4px; text-align: right; border-bottom: 1px solid var(--color-border-soft); }
+.speed-ranges-table th { color: var(--color-muted); font-weight: 600; }

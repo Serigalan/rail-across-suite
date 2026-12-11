@@ -1,0 +1,106 @@
+# Rail-Across-Suite — rendered by deploy/setup.sh from deploy/templates/Caddyfile.
+#
+# One address for the suite: its start page at the root, each module's app
+# under its path (the Layout-Tool under /layout/), the project server under
+# /api. Nothing of the online suite opens without a session: every page is
+# asked of the project server first (forward_auth against /api/me, which sees
+# the request's own cookie), and without a session the suite's sign-in page
+# answers in its place, at the same address — so signing in, which loads the
+# page again, leads to what was asked for; the root answers with the front
+# page instead, which says what Rail-Across is and leads on to signing in or to
+# the local version. A request for data rather than a page gets 401 instead.
+#
+# The local version (decision 0028) is the same build once more under /local/,
+# open to everybody: its project server is a WebAssembly module in the page's
+# service worker, its data stays in that browser. A page asked for there
+# without the worker — the first visit — gets the start page that installs it;
+# the worker asks for the pages with the header X-RA-Local.
+@RA_DOMAIN@ {
+	# The project server checks the session itself — and answers signing in.
+	handle /api/* {
+		reverse_proxy @RA_UPSTREAM@:@RA_SERVER_PORT@
+	}
+
+	# Open without a session: the sign-in page, the front page and its
+	# pictures, the built, hashed files they and the apps load (the same for
+	# everybody, nothing of a project), the core's module every page loads,
+	# the suite's mark, the NTv2 grids, and the entry of the Layout-Tool's
+	# read-only share links, whose holders have no account.
+	@open path /sign-in /sign-in/* /welcome /welcome/* /assets/* /logo.svg /front/* /core-module/* /layout/assets/* /layout/share.html /layout/favicon.svg /layout/data/*.tif
+	handle @open {
+		root * @RA_SITE_ROOT@
+		file_server
+	}
+
+	# The local version: its start where the worker is not there yet, else the
+	# built site's file under the path without /local.
+	redir /local /local/ 308
+	@local_start {
+		path /local/*
+		not header X-RA-Local 1
+		header Accept *text/html*
+	}
+	handle @local_start {
+		root * @RA_SITE_ROOT@
+		rewrite * /local-start.html
+		header Cache-Control no-store
+		file_server
+	}
+	handle_path /local/* {
+		root * @RA_SITE_ROOT@
+		header Cache-Control no-cache
+		file_server
+	}
+
+	# Everything else only with a session.
+	handle {
+		forward_auth @RA_UPSTREAM@:@RA_SERVER_PORT@ {
+			uri /api/me
+			@signed_out status 401
+			handle_response @signed_out {
+				@front {
+					path / /index.html
+					header Accept *text/html*
+				}
+				handle @front {
+					root * @RA_SITE_ROOT@
+					rewrite * /welcome/index.html
+					header Cache-Control no-store
+					file_server
+				}
+				@page header Accept *text/html*
+				handle @page {
+					root * @RA_SITE_ROOT@
+					rewrite * /sign-in/index.html
+					header Cache-Control no-store
+					file_server
+				}
+				handle {
+					respond 401
+				}
+			}
+		}
+		root * @RA_SITE_ROOT@
+		# A page names the hashed files of its build: asked for again each
+		# time (an unchanged one answers 304), so a deploy reaches an open
+		# browser on its next load instead of when its cache gives up.
+		header Cache-Control no-cache
+		file_server
+	}
+
+	# What every answer tells the browser: this address over HTTPS only from
+	# now on, a file's type as it is sent and never guessed, no page of the
+	# suite inside another site's frame, and to other sites the origin only of
+	# the address a link was followed from. Set after the answer is made, so
+	# that they replace what the project server says instead of doubling it.
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	encode zstd gzip
+	log
+}

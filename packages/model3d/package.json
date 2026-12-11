@@ -1,0 +1,29 @@
+{
+  "name": "@rail-across/model3d",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The way of every tool to the 3D viewer, and the IFC export of the variant's model",
+  "license": "LGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@rail-across/core": "*",
+    "@rail-across/ui": "*"
+  },
+  "peerDependencies": {
+    "react": "^19.2.4"
+  },
+  "devDependencies": {
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,236 @@
+/* Prüfen › Physikalische Kennwerte (RidePage) and the diagrams of a way over the map (RideOverlay). */
+
+.ride-actions,
+.ride-settings-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
+}
+
+.ride-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.ride-summary {
+  font-size: 13px;
+  margin: 6px 0;
+}
+
+.ride-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  margin: 2px 0 4px;
+}
+
+.ride-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.ride-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.ride-row:hover,
+.ride-row:focus-visible {
+  background: var(--color-surface-alt);
+}
+
+.ride-row.active {
+  border-color: var(--color-primary);
+  background: var(--color-surface-alt);
+}
+
+.ride-row-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ride-row-sub {
+  font-size: 11px;
+  color: var(--color-text-soft);
+}
+
+.ride-over {
+  color: var(--color-danger);
+  white-space: nowrap;
+}
+
+.ride-route-title {
+  overflow-wrap: anywhere;
+}
+
+.ride-util {
+  white-space: nowrap;
+  color: var(--color-text-soft);
+}
+
+.ride-util.over {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.ride-overlay {
+  height: 48%;
+}
+
+.ride-overlay-sub {
+  font-weight: normal;
+  font-size: 12px;
+  color: var(--color-text-soft);
+}
+
+.ride-panel-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 2px 10px 4px;
+  font-size: 11px;
+}
+
+.ride-panel-toggles label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ride-overlay-body {
+  overflow-y: auto;
+}
+
+.ride-overlay-note {
+  margin: 4px 10px;
+}
+
+.ride-charts-box {
+  width: 100%;
+}
+
+.ride-charts {
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.ride-charts.dragging {
+  cursor: grabbing;
+}
+
+.ride-export-bands {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 12px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.ride-export-bands label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ride-charts .ride-chart-finding {
+  cursor: pointer;
+}
+
+.ride-charts .ride-chart-finding:hover {
+  opacity: 0.3;
+}
+
+/* The zoom over the diagrams and the scrollbar under them stay in sight while the overlay scrolls. */
+.ride-charts-zoom {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.ride-charts-zoom label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ride-charts-zoom input[type="range"] {
+  width: 180px;
+}
+
+.ride-charts-hint {
+  color: var(--color-text-soft);
+  font-size: 11px;
+}
+
+.ride-charts-scroll {
+  position: sticky;
+  bottom: 0;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  height: 14px;
+  background: var(--color-surface);
+}
+
+.ride-charts-scroll-track {
+  height: 1px;
+}
+
+.ride-vmax-track summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.ride-vmax-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin: 4px 0 6px;
+}
+
+.ride-vmax-table th,
+.ride-vmax-table td {
+  text-align: left;
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ride-vmax-table th {
+  color: var(--color-text-soft);
+  font-weight: 600;
+}
+
+.ride-vmax-show {
+  margin: 2px 0 8px;
+}
+
+.ride-error-detail {
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}

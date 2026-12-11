@@ -1,0 +1,100 @@
+name: Release desktop app
+
+# The desktop app for Windows as a GitHub release (decision 0003: it takes the place of the local build's zip),
+# built only when asked for: Actions → Release desktop app → Run workflow. Nothing builds it on its own — not a
+# push, not a tag. Given a tag (rail-across-suite-vX.Y, a version of the suite, or desktop-YYYY-MM-DD[.n]), it
+# builds the app with the project server in its process (crates/desktop) from that tag, checks that it starts,
+# and attaches it to a release of the tag — the portable package only, a ZIP of one folder
+# (crates/desktop/portable/), no installer. Without a tag it builds the branch it is run on as the run's artifact
+# and releases nothing — the way to try a release first. It is built without mdb-export: the MDB import says the
+# tool is missing (scripts/stage-mdbtools.mjs finds none on the runner). macOS is not released for now; Linux is
+# built and smoke-checked by CI.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (rail-across-suite-vX.Y or desktop-YYYY-MM-DD[.n]); empty: build only, no release'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo install tauri-cli --version '^2' --locked
+      # The program alone, no installer; runs scripts/build-site.mjs and scripts/stage-mdbtools.mjs itself
+      # (tauri.conf.json).
+      - run: cargo tauri build --no-bundle
+        working-directory: crates/desktop
+      # The program starts: WebView2, the scheme's http://rail.localhost/ address, the Windows-only code of the
+      # app and the server, the working files in the portable folder.
+      - shell: pwsh
+        working-directory: crates/desktop
+        timeout-minutes: 5
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/smoke-site" | Out-Null
+          Set-Content "$env:RUNNER_TEMP/smoke-site/index.html" '<!doctype html><title>Smoke</title>'
+          $env:RA_DESKTOP_SITE = "$env:RUNNER_TEMP/smoke-site"
+          $env:RA_DESKTOP_PORTABLE = "$env:RUNNER_TEMP/smoke-portable"
+          target/release/rail-across-desktop.exe --smoke
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path "$env:RUNNER_TEMP/smoke-portable/data/rail-across.sqlite")) { throw 'no database in the portable folder' }
+      # The portable package: the program and the suite in one folder with the file `portable`, which keeps
+      # everything the app stores in that folder (src/main.rs).
+      - shell: pwsh
+        working-directory: crates/desktop
+        run: |
+          $dir = "target/portable/Rail-Across-Suite"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item target/release/rail-across-desktop.exe "$dir/Rail-Across-Suite.exe"
+          Copy-Item -Recurse site "$dir/site"
+          Copy-Item portable/* $dir
+          $version = "${{ inputs.tag || github.ref_name }}" -replace '^rail-across-suite-v', '' -replace '^desktop-', ''
+          Compress-Archive -Path $dir -DestinationPath "target/portable/Rail-Across-Suite-$version-windows-portable.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-windows-portable
+          path: crates/desktop/target/portable/*.zip
+
+  release:
+    needs: build
+    if: startsWith(inputs.tag, 'rail-across-suite-v') || startsWith(inputs.tag, 'desktop-')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag }}
+      # Not into packages/: that is the repository's own, checked out above, and its files would go up as assets.
+      - uses: actions/download-artifact@v8
+        with:
+          path: release-files
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="${TAG#desktop-}"
+          version="${version#rail-across-suite-v}"
+          find release-files -type f > files.txt
+          cat > release-notes.md <<EOF
+          Rail-Across-Suite for Windows, version ${version}: the suite with its project server in one window, no server and no Node needed.
+
+          - **Portable:** unpack \`…-windows-portable.zip\` and start \`Rail-Across-Suite.exe\`; everything stays in that folder. Not signed: SmartScreen warns on the first start (More info → Run anyway). Needs WebView2 (part of Windows 11 and current Windows 10).
+          - **Template:** the project *PEK Halle-Könnern (Testdaten)* with its timetables — rebuilt from aerial images, for tests only, not planning data.
+          - **Data and rule values:** only publicly viewable data underlies the suite. The rule catalogues are based on the values of the DB guidelines, changed in places, and state the state of the art — they are not the official values; binding are DB InfraGO's guidelines.
+          - **Without mdbtools:** the MDB import (Gleisnetzdaten) is not part of this package.
+          EOF
+          xargs -d '\n' -a files.txt gh release create "$TAG" --title "Rail-Across-Suite ${version}" --notes-file release-notes.md --verify-tag

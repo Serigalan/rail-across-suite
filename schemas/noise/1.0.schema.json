@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "noise",
+  "title": "Rail-Data-Core, domain noise 1.0",
+  "description": "The noise study of a variant, worked on in the Noise-Study-Tool (decision 0016): the directions trains run in, each from a place to a place with how many trains of each group pass by day and by night, and the receivers — the buildings to be protected, each a point in the plane with its use. The noise barriers are civil's, the trains' speeds the running time simulation's. Depends on core; its references go into the core only.",
+  "type": "object",
+  "required": ["fields", "collections"],
+  "additionalProperties": false,
+  "properties": {
+    "fields": { "$ref": "#/$defs/Fields" },
+    "collections": {
+      "type": "object",
+      "required": ["directions", "receivers"],
+      "additionalProperties": false,
+      "properties": {
+        "directions": { "type": "array", "items": { "$ref": "#/$defs/Direction" } },
+        "receivers": { "type": "array", "items": { "$ref": "#/$defs/Receiver" } }
+      }
+    }
+  },
+  "$defs": {
+    "Fields": {
+      "description": "The layer's own fields.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "Place": {
+      "description": "Where a direction begins or ends: a station or halt by its point of the register, or a buffer stop or a boundary of the planning area by its end mark.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationalPointId": { "$ref": "core#/$defs/Ref", "x-target": "core.operationalPoints" },
+        "endMarkId": { "$ref": "core#/$defs/Ref", "x-target": "core.endMarks" }
+      },
+      "oneOf": [{ "required": ["operationalPointId"] }, { "required": ["endMarkId"] }]
+    },
+    "Count": {
+      "description": "How many trains of a group pass: by day (06:00 to 22:00) and by night (22:00 to 06:00).",
+      "type": "object",
+      "required": ["day", "night"],
+      "additionalProperties": false,
+      "properties": {
+        "day": { "type": "number", "minimum": 0 },
+        "night": { "type": "number", "minimum": 0 }
+      }
+    },
+    "Trains": {
+      "description": "The trains of a direction by group: regional trains stop at every station on the way, long-distance and freight trains at none. A group not stated runs no train.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "regional": { "$ref": "#/$defs/Count" },
+        "longDistance": { "$ref": "#/$defs/Count" },
+        "freight": { "$ref": "#/$defs/Count" }
+      }
+    },
+    "Direction": {
+      "description": "A direction trains run in: from a place to a place, over the way the running time finds between them.",
+      "type": "object",
+      "required": ["id", "from", "to", "trains"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "core#/$defs/Id" },
+        "name": { "$ref": "core#/$defs/Text" },
+        "from": { "$ref": "#/$defs/Place" },
+        "to": { "$ref": "#/$defs/Place" },
+        "trains": { "$ref": "#/$defs/Trains" }
+      }
+    },
+    "Receiver": {
+      "description": "A building to be protected (Schutzbedürftiger), as a point on it in the plane, with its use, which sets the limits it is judged by.",
+      "type": "object",
+      "required": ["id", "use", "position", "epsg"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "core#/$defs/Id" },
+        "name": { "$ref": "core#/$defs/Text" },
+        "use": {
+          "enum": ["detachedHouse", "apartmentBuilding", "commercial"],
+          "description": "A detached house (Einfamilienhaus), an apartment building (Mehrfamilienhaus), commerce or offices (Gewerbe/Büro)."
+        },
+        "position": { "$ref": "core#/$defs/Point" },
+        "epsg": { "$ref": "core#/$defs/Epsg" }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "rail-across-model3d"
+description = "The 3D model of a variant — tracks with rails, sleepers and ballast, platforms, signals, masts and contact wires, structures — as triangle meshes for the map and as an IFC 4.3 file"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "rail_across_model3d"
+
+[dependencies]
+serde_json.workspace = true
+rail-across-js = { path = "../js" }
+rail-across-geom = { path = "../geom" }
+rail-across-doc = { path = "../doc" }
+rail-across-track = { path = "../track" }
+rail-across-switch = { path = "../switch" }

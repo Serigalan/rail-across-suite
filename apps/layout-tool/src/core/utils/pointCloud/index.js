@@ -16,7 +16,7 @@ export {
   axisPointsCsv, cantMm, lineGuide, soHeight, TRACE_STEP, trackGuide,
 } from '@rail-across/pointcloud'
 export { cacheGet, cacheLimit, cachePut, cacheUsage, clearCache, forgetCache, setCacheLimit } from './cloudCache'
-export { CLOUD_CRS, CLOUD_LEVELS, count, crsHint, duration, lengthText, mb, sizeText, thinPlan, thinnedName } from './cloudFormat'
+export { CLOUD_CRS, count, crsHint, duration, lengthText, mb, sizeText, thinPlan, thinnedName } from './cloudFormat'
 export { cloudSectionPoints, detectInClouds, forgetAllClouds, forgetCloud, scanClearance, traceTrack } from './cloudReading'
 export { outlineFeature } from './cloudOutline'
 export { coloringsFor, INTRUSION_COLOR, paintCloudCanvas } from './cloudPaint'

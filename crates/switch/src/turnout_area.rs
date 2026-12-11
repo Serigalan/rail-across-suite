@@ -832,7 +832,13 @@ fn solve_planes_with(g: &Group, ask: &Ask, hold: &Hold, one: &[bool], coupled: &
         let steps = (tu.lds_x / LIFT_SAMPLE).ceil().max(1.0) as usize;
         for k in 0..=steps {
             let x = tu.lds_x * k as f64 / steps as f64;
-            within(&p.main(t, x).plus(p.sag(t, curve[t], x) - tu.after.reference(x)), lifts[t].0, lifts[t].1, "lift", &mut conds);
+            within(
+                &p.main(t, x).plus(p.sag(t, curve[t], x) - tu.after.reference(x)),
+                lifts[t].0,
+                lifts[t].1,
+                "lift",
+                &mut conds,
+            );
         }
         // The change at the knee: its curve within WA and the ldS (or the other's), as large as allowed.
         if bend[t] {
@@ -1786,9 +1792,16 @@ fn variant_hold(i: usize, g: &Group, ask: &Ask) -> (Hold, Value) {
     let (b, s) = (i / SUBS, i % SUBS);
     let (k, bend) = if ask.bend { (s / 2, s % 2 == 1) } else { (s, false) };
     let n = g.ts.len();
-    let lds: Vec<Option<f64>> = g.ts.iter().enumerate().map(|(t, tu)| (b > 0).then(|| spread(halton(b as u64, PRIMES[t % PRIMES.len()]), tu.lift))).collect();
+    let lds: Vec<Option<f64>> =
+        g.ts.iter()
+            .enumerate()
+            .map(|(t, tu)| (b > 0).then(|| spread(halton(b as u64, PRIMES[t % PRIMES.len()]), tu.lift)))
+            .collect();
     let wa: Vec<Option<f64>> =
-        g.ts.iter().enumerate().map(|(t, tu)| (k > 0).then(|| spread(halton(k as u64, PRIMES[(n + t) % PRIMES.len()]), tu.lift))).collect();
+        g.ts.iter()
+            .enumerate()
+            .map(|(t, tu)| (k > 0).then(|| spread(halton(k as u64, PRIMES[(n + t) % PRIMES.len()]), tu.lift)))
+            .collect();
     let hold = Hold {
         lifts: vec![(NO_LIMIT, NO_LIMIT); n],
         lds: g.ts.iter().zip(&lds).map(|(tu, d)| d.map(|d| tu.after.reference(tu.lds_x) + d)).collect(),
@@ -1798,7 +1811,10 @@ fn variant_hold(i: usize, g: &Group, ask: &Ask) -> (Hold, Value) {
         bias: vec![0.0; g.conns.len()],
     };
     let list = |v: &[Option<f64>]| v.iter().map(|x| x.map_or(Value::Null, number)).collect::<Vec<_>>();
-    (hold, json!({ "index": i, "base": b, "sub": s, "lds": list(&lds), "wa": list(&wa), "bend": bend }))
+    (
+        hold,
+        json!({ "index": i, "base": b, "sub": s, "lds": list(&lds), "wa": list(&wa), "bend": bend }),
+    )
 }
 
 /// The variants `from`…`to` (of [`VARIANTS`]) judged by their planes ([`variant_hold`]) and the lifts asked:
@@ -1837,23 +1853,29 @@ pub fn turnout_area_planes(tracks: &[Value], switches: &[Value], ask: &Ask, o: &
                 Ok(s) => s,
                 Err(b) => {
                     if error.is_null() {
-                        error = err("plane", json!({ "broken": broken_json(&b), "switches": g.ts.iter().map(Turnout::name).collect::<Vec<_>>() }));
+                        error = err(
+                            "plane",
+                            json!({ "broken": broken_json(&b), "switches": g.ts.iter().map(Turnout::name).collect::<Vec<_>>() }),
+                        );
                     }
                     return json!({ "index": i, "error": "plane" });
                 }
             };
             let done: Vec<(f64, f64)> = g.ts.iter().enumerate().map(|(t, tu)| lift_range(&p, &v, t, tu)).collect();
-            let excess = done.iter().zip(&asked).map(|(d, a)| (d.0 - a.0).max(d.1 - a.1)).fold(f64::NEG_INFINITY, f64::max);
-            let bound = g.ts.iter().enumerate().map(|(t, tu)| worst_lift(&p, &v, t, tu)).fold(0.0, f64::max);
-            let at: Vec<(f64, f64)> = g
-                .ts
+            let excess = done
                 .iter()
-                .enumerate()
-                .map(|(t, tu)| {
-                    let shift = |x: f64| p.main(t, x).at(&v) - tu.after.reference(x);
-                    (shift(0.0), shift(tu.lds_x))
-                })
-                .collect();
+                .zip(&asked)
+                .map(|(d, a)| (d.0 - a.0).max(d.1 - a.1))
+                .fold(f64::NEG_INFINITY, f64::max);
+            let bound = g.ts.iter().enumerate().map(|(t, tu)| worst_lift(&p, &v, t, tu)).fold(0.0, f64::max);
+            let at: Vec<(f64, f64)> =
+                g.ts.iter()
+                    .enumerate()
+                    .map(|(t, tu)| {
+                        let shift = |x: f64| p.main(t, x).at(&v) - tu.after.reference(x);
+                        (shift(0.0), shift(tu.lds_x))
+                    })
+                    .collect();
             json!({ "index": i, "keeps": excess <= LIFT_KEPT, "excess": number(excess), "bound": number(bound), "lifts": pair(&done), "at": pair(&at) })
         })
         .collect();
@@ -1927,10 +1949,18 @@ pub fn turnout_area_variant(tracks: &[Value], switches: &[Value], ask: &Ask, o: 
     if let Some(m) = r.as_object_mut() {
         m.insert(
             "kinks".into(),
-            Value::Array(found.iter().map(|k| json!({ "trackId": g.conns[k.conn].id, "station": number(k.station), "change": number(k.change) })).collect()),
+            Value::Array(
+                found
+                    .iter()
+                    .map(|k| json!({ "trackId": g.conns[k.conn].id, "station": number(k.station), "change": number(k.change) }))
+                    .collect(),
+            ),
         );
     }
-    let worst = r.pointer("/report/tracks").and_then(Value::as_array).map(|ts| ts.iter().filter_map(|t| t["maxDeviation"].as_f64()).fold(0.0, f64::max));
+    let worst = r
+        .pointer("/report/tracks")
+        .and_then(Value::as_array)
+        .map(|ts| ts.iter().filter_map(|t| t["maxDeviation"].as_f64()).fold(0.0, f64::max));
     if let Some(m) = r.as_object_mut() {
         m.insert("variant".into(), which);
         m.insert("keeps".into(), Value::Bool(keeps));
@@ -1947,11 +1977,25 @@ pub fn next_variants(planes: &[Value], results: &[Value], n: usize) -> Vec<usize
     let left = MAX_WHOLE.saturating_sub(results.len()).min(n);
     let all: Vec<&Value> = planes.iter().flat_map(|p| p["variants"].as_array().into_iter().flatten()).collect();
     let done: Vec<u64> = results.iter().filter_map(|r| r["variant"]["index"].as_u64()).collect();
-    let at = |v: &Value| -> Vec<f64> { v["at"].as_array().into_iter().flatten().flat_map(|p| [p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0)]).collect() };
+    let at = |v: &Value| -> Vec<f64> {
+        v["at"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|p| [p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0)])
+            .collect()
+    };
     let alike = |a: &[f64], b: &[f64]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < ALIKE);
-    let mut taken: Vec<Vec<f64>> = all.iter().filter(|v| v["index"].as_u64().is_some_and(|i| done.contains(&i))).map(|v| at(v)).collect();
+    let mut taken: Vec<Vec<f64>> = all
+        .iter()
+        .filter(|v| v["index"].as_u64().is_some_and(|i| done.contains(&i)))
+        .map(|v| at(v))
+        .collect();
     let bound = |v: &Value| v["bound"].as_f64().unwrap_or(f64::INFINITY);
-    let mut open: Vec<&Value> = all.into_iter().filter(|v| v["keeps"] == true && v["index"].as_u64().is_some_and(|i| !done.contains(&i))).collect();
+    let mut open: Vec<&Value> = all
+        .into_iter()
+        .filter(|v| v["keeps"] == true && v["index"].as_u64().is_some_and(|i| !done.contains(&i)))
+        .collect();
     open.sort_by(|a, b| bound(a).total_cmp(&bound(b)).then(a["index"].as_u64().cmp(&b["index"].as_u64())));
     let mut picked = Vec::new();
     for v in open {
@@ -1988,7 +2032,9 @@ const FINE_PASSES: usize = 4;
 /// turnouts hold it (`turnout_gradient_updates`, as the project does on every write), every point of it without a
 /// curve whose gradient changes by more than `KINK`.
 fn written_kinks(tracks: &[Value], switches: &[Value], o: &SleeperOptions, g: &Group, r: &Value) -> Vec<Kink> {
-    let Some(heights) = r.get("heights").and_then(Value::as_object) else { return Vec::new() };
+    let Some(heights) = r.get("heights").and_then(Value::as_object) else {
+        return Vec::new();
+    };
     let with: Vec<Value> = tracks
         .iter()
         .map(|t| match heights.get(&js_string(t.get("id"))) {
@@ -2010,7 +2056,11 @@ fn written_kinks(tracks: &[Value], switches: &[Value], o: &SleeperOptions, g: &G
             .map(|(_, h)| h.clone())
             .or_else(|| heights.get(&c.id).and_then(Value::as_array).cloned())
             .unwrap_or_default();
-        let at = r.pointer("/report/connections").and_then(Value::as_array).and_then(|cs| cs.get(k)).and_then(|row| row["at"].as_f64());
+        let at = r
+            .pointer("/report/connections")
+            .and_then(Value::as_array)
+            .and_then(|cs| cs.get(k))
+            .and_then(|row| row["at"].as_f64());
         let grade = |a: &Value, b: &Value| (z_of(b).unwrap_or(0.0) - z_of(a).unwrap_or(0.0)) / (station_of(b) - station_of(a));
         for i in 1..h.len().saturating_sub(1) {
             if h[i].get("rv").and_then(Value::as_f64).is_some_and(|rv| rv > 0.0) {
@@ -2019,7 +2069,12 @@ fn written_kinks(tracks: &[Value], switches: &[Value], o: &SleeperOptions, g: &G
             let change = (grade(&h[i], &h[i + 1]) - grade(&h[i - 1], &h[i])) * 1000.0;
             if change.abs() > KINK {
                 let station = station_of(&h[i]);
-                out.push(Kink { conn: k, station, change, at_meet: at.is_some_and(|a| (a - station).abs() < 1.0) });
+                out.push(Kink {
+                    conn: k,
+                    station,
+                    change,
+                    at_meet: at.is_some_and(|a| (a - station).abs() < 1.0),
+                });
             }
         }
     }
@@ -2035,13 +2090,28 @@ fn worst_kink(kinks: &[Kink]) -> f64 {
 /// then by their largest deviation — to the tenth of a millimetre, then the fewer new points, then the earlier —,
 /// one of those alike left out (its turnouts within `ALIKE` of a better one's at WA and at the ldS).
 fn ranked(mut all: Vec<Value>) -> Vec<Value> {
-    let points = |r: &Value| r["report"]["tracks"].as_array().map_or(0, |ts| ts.iter().filter_map(|t| t["newPoints"].as_u64()).sum::<u64>());
+    let points = |r: &Value| {
+        r["report"]["tracks"]
+            .as_array()
+            .map_or(0, |ts| ts.iter().filter_map(|t| t["newPoints"].as_u64()).sum::<u64>())
+    };
     let index = |r: &Value| r["variant"]["index"].as_u64().unwrap_or(u64::MAX);
     let worst = |r: &Value| (r["worst"].as_f64().unwrap_or(f64::INFINITY) * 1e4).round();
     let kinked = |r: &Value| r["kinks"].as_array().is_some_and(|k| !k.is_empty());
-    all.sort_by(|a, b| kinked(a).cmp(&kinked(b)).then(worst(a).total_cmp(&worst(b))).then(points(a).cmp(&points(b))).then(index(a).cmp(&index(b))));
+    all.sort_by(|a, b| {
+        kinked(a)
+            .cmp(&kinked(b))
+            .then(worst(a).total_cmp(&worst(b)))
+            .then(points(a).cmp(&points(b)))
+            .then(index(a).cmp(&index(b)))
+    });
     let lifts = |r: &Value| -> Vec<f64> {
-        r["report"]["turnouts"].as_array().into_iter().flatten().flat_map(|t| [t["liftWa"].as_f64().unwrap_or(0.0), t["liftLds"].as_f64().unwrap_or(0.0)]).collect()
+        r["report"]["turnouts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|t| [t["liftWa"].as_f64().unwrap_or(0.0), t["liftLds"].as_f64().unwrap_or(0.0)])
+            .collect()
     };
     let mut shown: Vec<Value> = Vec::new();
     for r in all {
@@ -2095,11 +2165,22 @@ pub fn best_variants(planes: &[Value], results: &[Value]) -> Value {
             }
         }
         e
-    } else if let Some(near) = all.iter().filter(|v| v["excess"].is_number()).min_by(|a, b| a["excess"].as_f64().unwrap_or(f64::INFINITY).total_cmp(&b["excess"].as_f64().unwrap_or(f64::INFINITY))) {
+    } else if let Some(near) = all.iter().filter(|v| v["excess"].is_number()).min_by(|a, b| {
+        a["excess"]
+            .as_f64()
+            .unwrap_or(f64::INFINITY)
+            .total_cmp(&b["excess"].as_f64().unwrap_or(f64::INFINITY))
+    }) {
         let p = planes.iter().find(|p| p["switchIds"].is_array()).cloned().unwrap_or_default();
-        err("lifts", json!({ "switchIds": p["switchIds"], "lift": p["asked"], "need": near["lifts"], "worst": near["bound"] }))
+        err(
+            "lifts",
+            json!({ "switchIds": p["switchIds"], "lift": p["asked"], "need": near["lifts"], "worst": near["bound"] }),
+        )
     } else {
-        planes.iter().find_map(|p| p["error"].is_object().then(|| p["error"].clone())).unwrap_or_else(|| err("no_variant", json!({})))
+        planes
+            .iter()
+            .find_map(|p| p["error"].is_object().then(|| p["error"].clone()))
+            .unwrap_or_else(|| err("no_variant", json!({})))
     };
     if let Some(m) = out.as_object_mut() {
         m.insert("tried".into(), json!(tried));

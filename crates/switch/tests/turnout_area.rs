@@ -151,7 +151,11 @@ fn where_no_variant_keeps_the_lifts_what_the_nearest_needed_is_said() {
     let (tracks, switches) = apart(0.15);
     let (bounds, empty) = (json!({ "a1": 20, "l1": 280, "a2": 20, "l2": 280 }), json!({}));
     let r = turnout_area(&tracks, &switches, &ask_with(&bounds, &empty, 0.02, &empty, &empty), &opts());
-    assert_eq!((r["error"].as_str(), r["tried"].as_u64(), r["kept"].as_u64()), (Some("lifts"), Some(VARIANTS as u64), Some(0)), "{r}");
+    assert_eq!(
+        (r["error"].as_str(), r["tried"].as_u64(), r["kept"].as_u64()),
+        (Some("lifts"), Some(VARIANTS as u64), Some(0)),
+        "{r}"
+    );
     // Each turnout's need as [up, down].
     let need = r["detail"]["need"].as_array().unwrap();
     assert_eq!(need.len(), 2);
@@ -300,7 +304,10 @@ fn a_turnout_may_be_raised_and_lowered_by_different_amounts() {
     assert!(r.get("error").is_none(), "{r}");
     let t = &r["report"]["turnouts"];
     assert_eq!((t[0]["allowedUp"].as_f64(), t[0]["allowedDown"].as_f64()), (Some(0.3), Some(0.0)), "{t}");
-    assert!(t[0]["liftUp"].as_f64().unwrap() > 0.05 && t[0]["liftDown"].as_f64().unwrap() < 0.0005 && t[1]["maxLift"].as_f64().unwrap() < 0.0005, "{t}");
+    assert!(
+        t[0]["liftUp"].as_f64().unwrap() > 0.05 && t[0]["liftDown"].as_f64().unwrap() < 0.0005 && t[1]["maxLift"].as_f64().unwrap() < 0.0005,
+        "{t}"
+    );
 }
 
 #[test]
@@ -315,7 +322,12 @@ fn of_the_variants_the_three_best_that_keep_the_lifts_are_handed_back() {
     let planes = part["variants"].as_array().unwrap();
     assert_eq!(planes.len(), VARIANTS);
     for v in planes.iter().filter(|v| v["error"].is_null()) {
-        let up = v["lifts"].as_array().unwrap().iter().map(|l| l[0].as_f64().unwrap().max(l[1].as_f64().unwrap())).fold(0.0, f64::max);
+        let up = v["lifts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| l[0].as_f64().unwrap().max(l[1].as_f64().unwrap()))
+            .fold(0.0, f64::max);
         assert_eq!(v["keeps"] == true, up <= 0.12 + 0.0005, "{v}");
         assert!(v["bound"].as_f64().unwrap() >= 0.0);
     }
@@ -325,26 +337,55 @@ fn of_the_variants_the_three_best_that_keep_the_lifts_are_handed_back() {
     // Worked out whole, a variant says which it is: base variants by the height at the ldS, their variants by the
     // height at WA, each drawn from within the lifts asked; the first of each left to the search.
     let first = turnout_area_variant(&tracks, &switches, &ask, &opts(), 0);
-    assert_eq!(first["variant"], json!({ "index": 0, "base": 0, "sub": 0, "lds": [null, null], "wa": [null, null], "bend": false, "adjusted": false }));
+    assert_eq!(
+        first["variant"],
+        json!({ "index": 0, "base": 0, "sub": 0, "lds": [null, null], "wa": [null, null], "bend": false, "adjusted": false })
+    );
     // One whose planes keep the lifts, of a base variant and with a height at WA of its own.
-    let i = planes.iter().position(|v| v["keeps"] == true && v["index"].as_u64().is_some_and(|i| i as usize > SUBS && i as usize % SUBS > 0)).unwrap();
+    let i = planes
+        .iter()
+        .position(|v| v["keeps"] == true && v["index"].as_u64().is_some_and(|i| i as usize > SUBS && i as usize % SUBS > 0))
+        .unwrap();
     let other = turnout_area_variant(&tracks, &switches, &ask, &opts(), i);
-    assert_eq!((other["variant"]["base"].as_u64(), other["variant"]["sub"].as_u64()), (Some((i / SUBS) as u64), Some((i % SUBS) as u64)), "{other}");
+    assert_eq!(
+        (other["variant"]["base"].as_u64(), other["variant"]["sub"].as_u64()),
+        (Some((i / SUBS) as u64), Some((i % SUBS) as u64)),
+        "{other}"
+    );
     for key in ["lds", "wa"] {
-        assert!(other["variant"][key].as_array().unwrap().iter().all(|x| x.as_f64().unwrap().abs() <= 0.12), "{other}");
+        assert!(
+            other["variant"][key].as_array().unwrap().iter().all(|x| x.as_f64().unwrap().abs() <= 0.12),
+            "{other}"
+        );
     }
     // At the heights drawn, as near as the conditions let it.
-    for (t, d) in other["report"]["turnouts"].as_array().unwrap().iter().zip(other["variant"]["wa"].as_array().unwrap()) {
+    for (t, d) in other["report"]["turnouts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(other["variant"]["wa"].as_array().unwrap())
+    {
         assert!((t["liftWa"].as_f64().unwrap() - d.as_f64().unwrap()).abs() < 0.03, "{t} {d}");
     }
     // The answer: the best that keep the lifts, best first, no two alike, the turnouts held to what was asked.
     let r = turnout_area(&tracks, &switches, &ask, &opts());
-    assert_eq!((r["tried"].as_u64(), r["kept"].as_u64(), r["variants"][0]["heights"] == r["heights"]), (Some(1000), Some(kept as u64), true), "{r}");
+    assert_eq!(
+        (r["tried"].as_u64(), r["kept"].as_u64(), r["variants"][0]["heights"] == r["heights"]),
+        (Some(1000), Some(kept as u64), true),
+        "{r}"
+    );
     let shown = r["variants"].as_array().unwrap();
     assert!(!shown.is_empty() && shown.len() <= SHOWN);
     let worst: Vec<f64> = shown.iter().map(|v| v["worst"].as_f64().unwrap()).collect();
     assert!(worst.windows(2).all(|w| w[0] <= w[1] + 1e-4), "{worst:?}");
-    let lies = |v: &Value| -> Vec<f64> { v["report"]["turnouts"].as_array().unwrap().iter().flat_map(|t| [t["liftWa"].as_f64().unwrap(), t["liftLds"].as_f64().unwrap()]).collect() };
+    let lies = |v: &Value| -> Vec<f64> {
+        v["report"]["turnouts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|t| [t["liftWa"].as_f64().unwrap(), t["liftLds"].as_f64().unwrap()])
+            .collect()
+    };
     for (i, a) in shown.iter().enumerate() {
         for t in a["report"]["turnouts"].as_array().unwrap() {
             assert!(t["liftUp"].as_f64().unwrap() <= 0.1205 && t["liftDown"].as_f64().unwrap() <= 0.1205, "{t}");

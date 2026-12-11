@@ -44,12 +44,12 @@ export function crsHint(text) {
 }
 
 /** The levels the server makes, their voxel [m] (L0 the original: none). */
-export const CLOUD_LEVELS = [
+const CLOUD_LEVELS = [
   { level: 0, voxel: null }, { level: 1, voxel: 0.02 }, { level: 2, voxel: 0.08 }, { level: 3, voxel: 0.32 }, { level: 4, voxel: 1.28 },
 ]
 
 /** Thinning before an upload is suggested once it sends at most this share of the file. */
-export const THIN_SUGGESTED = 0.5
+const THIN_SUGGESTED = 0.5
 
 /**
  * What thinning a file before it is uploaded gives, at `voxel` (null: every

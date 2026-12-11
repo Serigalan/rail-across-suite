@@ -1,5 +1,5 @@
 /** The shortest piece a cut leaves (the core's MIN_PIECE), in metres. */
-export const MIN_PIECE = 0.01
+const MIN_PIECE = 0.01
 
 export const isBloss = (el) => el?.elementType === 'transition' && el.transitionType === 'bloss'
 

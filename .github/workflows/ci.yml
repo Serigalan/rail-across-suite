@@ -316,6 +316,9 @@ jobs:
       # The core's Rust module (decision 0005), which the core's functions run on.
       - run: rustup target add wasm32-unknown-unknown && node packages/core/scripts/wasm.mjs
         working-directory: .
+      # The point cloud import as a WebAssembly module (crates/pointcloud-wasm), which the cloud tests load.
+      - run: node packages/pointcloud/scripts/wasm.mjs
+        working-directory: .
       - run: cargo build --release -p rail-across-server
         working-directory: .
       - run: npx vitest run
@@ -420,6 +423,9 @@ jobs:
         working-directory: .
       # The core's Rust module (decision 0005), which the core's functions run on.
       - run: rustup target add wasm32-unknown-unknown && node packages/core/scripts/wasm.mjs
+        working-directory: .
+      # The point cloud import as a WebAssembly module, which the local version's worker bundles (decision 0030).
+      - run: node packages/pointcloud/scripts/wasm.mjs
         working-directory: .
       - run: npm run lint
       - run: npm test

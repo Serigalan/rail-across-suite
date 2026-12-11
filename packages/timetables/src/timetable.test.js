@@ -4,7 +4,7 @@ import { newVehicle } from '@rail-across/vehicles'
 import { runWith, stationTargets, stationsOf } from '@rail-across/running-times'
 import { marked, net, WASM } from '../../running-times/test/net.js'
 import {
-  copyTrain, formatClock, itineraryOptions, taktGroups, newPoint, newTrain, numberAfter, parseClock, routePoints, runTrain, intervalCopies, stopsIn, trainProblems, trainRequest, trainTitle, TURNAROUND, withScenariosOfItsTrains,
+  copyTrain, formatClock, itineraryOptions, numberStepOf, remadeTakt, shiftTrain, taktClock, taktGroups, taktNumber, newPoint, newTrain, numberAfter, parseClock, routePoints, runTrain, intervalCopies, stopsIn, trainProblems, trainRequest, trainTitle, TURNAROUND, withScenariosOfItsTrains,
 } from './timetable.js'
 
 const stations = stationsOf(net)
@@ -95,6 +95,33 @@ describe('the Takts of a timetable', () => {
     expect(ids(taktGroups([t, a, changed, c]))).toEqual([['16001', ['16003'], 3600], ['16005', [], null], ['16007', [], null]])
     // copied, not repeated: the same time, no Takt
     expect(ids(taktGroups([t, copyTrain(t, { number: '16003' })]))).toEqual([['16001', [], null], ['16003', [], null]])
+  })
+
+  it('says a Takt as one: its numbers, its times in the hour', () => {
+    expect(taktNumber(['757301', '757303', '757319'])).toBe('7573xx')
+    expect(taktNumber(['757301', '757303'])).toBe('75730x')
+    expect(taktNumber(['16001'])).toBe('16001')
+    expect(taktNumber(['9', '11'])).toBe('9')
+    expect(taktClock(parseClock('7:58'), 3600)).toBe('xx:58')
+    expect(taktClock(parseClock('7:58'), 1800)).toBe('xx:28/58')
+    expect(taktClock(parseClock('7:58'), 5400)).toBe('07:58')
+  })
+
+  it('makes a Takt anew from its first train, its trains keeping their ids', () => {
+    const members = [t, ...intervalCopies(t, { every: 3600, count: 2 })]
+    expect(numberStepOf(members[0].number, members[1].number)).toBe(2)
+    const later = shiftTrain({ ...t, name: 'Bummler' }, 600)
+    expect(formatClock(later.points[0].departure)).toBe('07:10')
+    expect(later.points[0].id).toBe(t.points[0].id)
+    const remade = remadeTakt(later, members, { every: 1800, count: 3, numberStep: 2 })
+    expect(remade.map(m => [m.number, formatClock(m.departure), m.name])).toEqual([
+      ['16001', '07:10', 'Bummler'], ['16003', '07:40', 'Bummler'], ['16005', '08:10', 'Bummler'], ['16007', '08:40', 'Bummler'],
+    ])
+    expect(remade.slice(0, 3).map(m => m.id)).toEqual(members.map(m => m.id))
+    expect(remade[1].points[0].id).toBe(members[1].points[0].id)
+    expect(ids(taktGroups(remade))).toEqual([['16001', ['16003', '16005', '16007'], 1800]])
+    // fewer trains: the last ones go
+    expect(remadeTakt(t, members, { every: 3600, count: 1, numberStep: 2 }).map(m => m.id)).toEqual(members.slice(0, 2).map(m => m.id))
   })
 })
 

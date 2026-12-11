@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CommitButton, ConfirmDialog, Dialog, DiscardButton, FormDialog, Message, NumberField, Rail, RailBrand, RailButton, RailDivider, Shell, TextField, Workspace, WorkingCopyBar, commitActions, leavePage, useLeaveDraft } from '@rail-across/ui'
 import { netLines, stationsOf } from '@rail-across/running-times'
-import { copyTrain, dispatchOf, newTrain, numberAfter, playSpan, intervalCopies, taktGroups, trainTitle, TRAIN_COLORS } from '@rail-across/timetables'
+import { copyTrain, dispatchOf, formatClock, newTrain, numberAfter, numberStepOf, playSpan, intervalCopies, remadeTakt, runKey, shiftTrain, taktGroups, trainTitle, TRAIN_COLORS } from '@rail-across/timetables'
 import { useCatalogue } from '@rail-across/vehicles'
 import { useTexts } from './i18n.js'
 import { ChartIcon, GraphIcon, HomeIcon, LiveIcon, LogoIcon, SettingsIcon, TrainIcon } from './icons.jsx'
@@ -29,6 +29,21 @@ function nextNumber(trains) {
   if (!numbered.length) return ''
   const highest = numbered.reduce((a, b) => (Number(b.match(/\d+$/)[0]) > Number(a.match(/\d+$/)[0]) ? b : a))
   return numberAfter(highest, 2)
+}
+
+/** How often resolving conflicts moves a train on before it gives up. */
+const RESOLVE_ROUNDS = 12
+
+/**
+ * How much later a train has to leave to run without conflicts, as far as its
+ * run tells [s]: where the trains wait for each other, what it is late by
+ * waiting; where conflicts are only said, the longest time it holds a block
+ * with another. 0 where it runs clear.
+ */
+function lateBy(run) {
+  if (!run?.blocks) return 0
+  if (run.delay > 0.5) return run.delay
+  return Math.max(0, ...(run.conflicts ?? []).map(c => c.end - c.begin))
 }
 
 /** The sections of the rail an address may open (`section`). */
@@ -99,9 +114,14 @@ export default function Editor({ project, variant, revision, record, local, init
 
   const sorted = useMemo(() => byDeparture(timetables.trains), [timetables.trains])
   const colors = useMemo(() => new Map(sorted.map((tr, i) => [tr.id, TRAIN_COLORS[i % TRAIN_COLORS.length]])), [sorted])
-  const train = timetables.trains.find(tr => tr.id === trainId) ?? sorted[0] ?? null
+  // A Takt is chosen as a whole by its first train (`takt:<id>`): its page edits all its trains at once.
+  const groups = useMemo(() => taktGroups(timetables.trains), [timetables.trains])
+  const taktLead = trainId?.startsWith('takt:') ? trainId.slice(5) : null
+  const taktGroup = taktLead ? groups.find(g => g.followers.length && g.train.id === taktLead) ?? null : null
+  const train = taktGroup?.train ?? timetables.trains.find(tr => tr.id === (taktLead ?? trainId)) ?? sorted[0] ?? null
+  const chosenId = taktGroup ? `takt:${taktGroup.train.id}` : train?.id ?? null
   const axisTrain = axisTrainOf(sorted, runs, axisId, train)
-  useEffect(() => { keepInAddress({ timetable: timetables.selected, train: train?.id ?? null, section }) }, [timetables.selected, train?.id, section])
+  useEffect(() => { keepInAddress({ timetable: timetables.selected, train: chosenId, section }) }, [timetables.selected, chosenId, section])
   const { mayEdit, drafted, changes } = timetables
   const [notice, setNotice] = useState(null)   // { tone, text } — what a check-in did
 
@@ -124,16 +144,77 @@ export default function Editor({ project, variant, revision, record, local, init
     timetables.keepTrains(list => list.filter(x => x.id !== tr.id))
     setTrainId(null)
   }
-  // The Takt the train chosen runs in (taktGroups), its first train and the others; null where it runs alone.
+  // The Takt chosen: its trains, first the first, how far apart they leave and how their numbers count on.
   const takt = useMemo(() => {
-    const g = train && taktGroups(timetables.trains).find(x => x.followers.length && (x.train.id === train.id || x.followers.some(f => f.id === train.id)))
-    return g ? [g.train, ...g.followers] : null
-  }, [timetables.trains, train])
+    if (!taktGroup) return null
+    const members = [taktGroup.train, ...taktGroup.followers]
+    return { members, every: taktGroup.every, step: numberStepOf(members[0].number, members[1]?.number) }
+  }, [taktGroup])
+  /** The Takt with its trains in place of those it had: `fn(members)` gives them. */
+  const replaceTakt = (list, members, next) => {
+    const at = list.findIndex(x => x.id === members[0].id)
+    const gone = new Set(members.map(m => m.id))
+    const rest = list.filter(x => !gone.has(x.id))
+    rest.splice(Math.max(0, Math.min(at, rest.length)), 0, ...next)
+    return rest
+  }
+  /** A change of the Takt's first train made in all its trains: the others follow it at the Takt. */
+  const updateTakt = (fn) => timetables.changeTrains(list => {
+    const members = takt.members.map(m => list.find(x => x.id === m.id) ?? m)
+    return replaceTakt(list, members, remadeTakt(fn(members[0]), members, { every: takt.every, count: members.length - 1, numberStep: takt.step }))
+  })
+  /** The Takt set anew — its interval, how many trains, how their numbers count on —, committed with its dialog. */
+  const retakt = (every, count, numberStep) => timetables.keepTrains(list => replaceTakt(list, takt.members, remadeTakt(takt.members[0], takt.members, { every, count, numberStep })))
+  /** The whole Takt copied, its numbers counted on after its last train's. */
+  const copyTakt = () => {
+    const n = takt.members.length
+    const copies = takt.members.map(m => copyTrain(m, { number: numberAfter(m.number, takt.step * n) }))
+    timetables.keepTrains(list => [...list, ...copies])
+    setTrainId(`takt:${copies[0].id}`)
+  }
   const removeTakt = (trains) => {
     const gone = new Set(trains.map(tr => tr.id))
     timetables.keepTrains(list => list.filter(x => !gone.has(x.id)))
     setTrainId(null)
   }
+
+  // Resolving conflicts: the trains moved on — a Takt all together — by what they are late by, until they run clear.
+  const [resolving, setResolving] = useState(null)   // { ids, round }
+  const settled = (tr) => {
+    const run = runs.get(tr.id)
+    const entry = catalogue.entries.find(e => e.key === tr.vehicle) ?? null
+    // its blocks laid among the others' (a run for itself first has none), or a train that cannot run
+    const done = run && (run.blocks ? run.conflicts !== undefined : !run.rows)
+    return Boolean(done && String(run.key ?? '').startsWith(runKey(tr, entry)))
+  }
+  const moveOn = (ids, round) => {
+    const members = timetables.trains.filter(tr => ids.includes(tr.id))
+    const late = Math.max(0, ...members.map(tr => lateBy(runs.get(tr.id))))
+    if (!late) {
+      setResolving(null)
+      setNotice(round ? { tone: 'ok', text: t('resolve_done', { time: formatClock(members[0]?.departure) }) } : { tone: 'ok', text: t('resolve_none') })
+      return
+    }
+    if (round >= RESOLVE_ROUNDS) {
+      setResolving(null)
+      setNotice({ tone: 'warn', text: t('resolve_failed') })
+      return
+    }
+    // On to the whole minute, as a timetable says a departure.
+    const lead = members[0]
+    const shift = Math.ceil((lead.departure + late) / 60) * 60 - lead.departure
+    timetables.changeTrains(list => list.map(tr => (ids.includes(tr.id) ? shiftTrain(tr, shift) : tr)))
+    setResolving({ ids, round: round + 1 })
+  }
+  const resolve = (members) => { setNotice(null); moveOn(members.map(m => m.id), 0) }
+  useEffect(() => {
+    if (!resolving) return
+    const members = timetables.trains.filter(tr => resolving.ids.includes(tr.id))
+    if (!members.length) { setResolving(null); return }
+    if (members.every(settled)) moveOn(resolving.ids, resolving.round)
+    // run again once the runs of the trains moved are there
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runs, resolving])
   /** Another tab: a change lives only while its tab is open (decision 0017) — leaving with one not committed asks in the suite's dialog. */
   const leaveTab = useLeaveDraft(language)
   const show = (next) => {
@@ -174,7 +255,7 @@ export default function Editor({ project, variant, revision, record, local, init
         : [{ label: t('back'), onClick: leave }]} />
   )
 
-  const panelProps = { t, language, timetables, sorted, train, setTrainId, runs, stations, mayEdit, addTrain, setDialog, dispatch }
+  const panelProps = { t, language, timetables, sorted, train, chosenId, setTrainId, runs, stations, mayEdit, addTrain, setDialog, dispatch }
   return (
     <Shell>
       <Rail label={t('tool')}
@@ -215,19 +296,25 @@ export default function Editor({ project, variant, revision, record, local, init
         {computing || section === 'live' ? null : section === 'timetable' || section === 'settings'
           ? <TimetableView t={t} timetables={timetables} trains={sorted} runs={runs} axisTrain={axisTrain} view={view}
               selected={train?.id} onSelect={openTrain} record={record} net={net} stations={stations} />
-          : <TrainSheet key={train?.id ?? 'none'} t={t} language={language} train={train} run={train ? runs.get(train.id) : null}
+          : <TrainSheet key={chosenId ?? 'none'} t={t} language={language} train={train} run={train ? runs.get(train.id) : null}
               timetables={timetables} stations={stations} catalogue={catalogue} record={record} net={net} mayEdit={mayEdit} titles={titles} chartT={rt.t}
-              update={(fn) => train && update(train.id, fn)} onCopy={() => copy(train)} onInterval={() => setDialog({ kind: 'interval' })} locked={drafted > 0}
-              onDelete={() => setDialog({ kind: 'deleteTrain' })} takt={takt} onDeleteTakt={() => setDialog({ kind: 'deleteTakt', trains: takt })} onNewTimetable={() => setDialog({ kind: 'new' })} onAddTrain={addTrain} />}
+              takt={takt} runs={runs} resolving={Boolean(resolving)} locked={drafted > 0}
+              canResolve={(takt ? takt.members : train ? [train] : []).some(tr => lateBy(runs.get(tr.id)) > 0)}
+              update={(fn) => train && (takt ? updateTakt(fn) : update(train.id, fn))}
+              onResolve={() => resolve(takt ? takt.members : [train])}
+              onCopy={() => (takt ? copyTakt() : copy(train))}
+              onInterval={() => setDialog({ kind: 'interval', takt })}
+              onDelete={() => setDialog(takt ? { kind: 'deleteTakt', trains: takt.members } : { kind: 'deleteTrain' })}
+              onNewTimetable={() => setDialog({ kind: 'new' })} onAddTrain={addTrain} />}
       </Workspace>
       {leaveTab.dialog}
-      <Dialogs t={t} language={language} dialog={dialog} setDialog={setDialog} timetables={timetables} train={train} interval={interval} removeTrain={removeTrain} removeTakt={removeTakt} />
+      <Dialogs t={t} language={language} dialog={dialog} setDialog={setDialog} timetables={timetables} train={train} interval={interval} retakt={retakt} removeTrain={removeTrain} removeTakt={removeTakt} />
     </Shell>
   )
 }
 
 /** The questions the editor asks: a new timetable's name, another name, deleting, a Takt. */
-function Dialogs({ t, language, dialog, setDialog, timetables, train, interval, removeTrain, removeTakt }) {
+function Dialogs({ t, language, dialog, setDialog, timetables, train, interval, retakt, removeTrain, removeTakt }) {
   const [name, setName] = useState('')
   const [form, setForm] = useState({ every: 60, count: 4, step: 2 })
   const close = () => setDialog(null)
@@ -235,6 +322,8 @@ function Dialogs({ t, language, dialog, setDialog, timetables, train, interval, 
   useEffect(() => {
     if (kind === 'new') setName(t('timetable_default'))
     if (kind === 'rename') setName(timetables.draft?.name ?? '')
+    // a Takt's dialog opens on the Takt as it is
+    if (kind === 'interval' && dialog.takt) setForm({ every: Math.round(dialog.takt.every / 60), count: dialog.takt.members.length - 1, step: dialog.takt.step })
     // the name is set when the dialog opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind])
@@ -305,22 +394,28 @@ function Dialogs({ t, language, dialog, setDialog, timetables, train, interval, 
     )
   }
   if (kind === 'interval' && train) {
+    const takt = dialog.takt
     const ok = form.every > 0 && Number.isInteger(form.count) && form.count >= 1 && form.count <= 100
-    const submit = async () => { if (!ok) return; await interval(train, Math.round(form.every * 60), form.count, form.step ?? 0); close() }
+    const submit = async () => {
+      if (!ok) return
+      if (takt) await retakt(Math.round(form.every * 60), form.count, form.step ?? 0)
+      else await interval(train, Math.round(form.every * 60), form.count, form.step ?? 0)
+      close()
+    }
     // Its buttons the suite's own (packages/ui): Verwerfen and Übernehmen, as at the foot of a train.
     return (
-      <Dialog title={t('interval_title')} onClose={close} busy={timetables.busy} onSubmit={submit}
+      <Dialog title={t(takt ? 'takt_edit_title' : 'interval_title')} onClose={close} busy={timetables.busy} onSubmit={submit}
         actions={<>
           <DiscardButton language={language} onClick={close} disabled={timetables.busy} />
           <CommitButton language={language} onClick={submit} disabled={timetables.busy || !ok} />
         </>}>
-        <p className="ui-muted">{t('interval_text')}</p>
+        <p className="ui-muted">{t(takt ? 'takt_edit_text' : 'interval_text')}</p>
         <div className="ui-fields">
           <NumberField compact label={t('interval_every')} value={form.every} min={1} step={1} onChange={(v) => setForm(f => ({ ...f, every: v }))} />
           <NumberField compact label={t('interval_count')} value={form.count} min={1} max={100} step={1} onChange={(v) => setForm(f => ({ ...f, count: v }))} />
           <NumberField compact label={t('interval_step')} value={form.step} step={1} onChange={(v) => setForm(f => ({ ...f, step: v }))} />
         </div>
-        <p className="ui-muted">{t('interval_make', { n: ok ? form.count : 0 })}</p>
+        <p className="ui-muted">{t(takt ? 'takt_edit_make' : 'interval_make', { n: ok ? (takt ? form.count + 1 : form.count) : 0 })}</p>
       </Dialog>
     )
   }

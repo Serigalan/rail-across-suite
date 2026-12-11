@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { stationsOf } from '@rail-across/running-times'
-import { newPoint, newTrain } from '@rail-across/timetables'
+import { intervalCopies, newPoint, newTrain } from '@rail-across/timetables'
 import { BUILT_IN } from '@rail-across/vehicles'
 import { I18n, textsFor } from './i18n.js'
 import Editor from './Editor.jsx'
@@ -201,6 +201,33 @@ describe('the Fahrplan-Editor', () => {
     expect(html).not.toContain('Blockbelegung')
     const groups = groupedByRelation(sorted, runs, stations)
     expect(groups.map(g => [g.from, g.to, g.trains.map(tr => tr.number)])).toEqual([['A-Dorf', 'C-Stadt', ['16001', '16003']], ['C-Stadt', 'A-Dorf', ['16002']]])
+  })
+
+  it('shows a Takt as one row of its own, its numbers as one, its times in the hour, chosen as a whole', () => {
+    const members = [train, ...intervalCopies(train, { every: 3600, count: 2 })]
+    const runs = new Map(members.map(m => [m.id, run]))
+    const html = de(<TrainsPanel t={t} language="de" timetables={timetables({ drafted: 0 })} sorted={members} train={train} chosenId={`takt:${train.id}`}
+      setTrainId={() => {}} runs={runs} stations={stations} mayEdit addTrain={() => {}} />)
+    expect(html).toContain('RB 1600x')
+    expect(html).toContain('xx:00 → xx:03 · Takt 60 min')
+    expect(html).toContain('aria-selected="true"')
+    // its trains folded under it: unfolded by its toggle, or while one of them is chosen
+    expect(html).not.toContain('RB 16003')
+  })
+
+  it('edits a Takt on a page of its own: Konflikte auflösen, Kopieren, Takt, Taktzug löschen', () => {
+    const members = [train, ...intervalCopies(train, { every: 3600, count: 2 })]
+    const html = sheet({ takt: { members, every: 3600, step: 2 }, runs: new Map(), canResolve: true })
+    expect(html).toContain('RB 1600x')
+    expect(html).toContain('Takt 60 min · 3 Züge')
+    expect(html).toContain('Züge des Takts (3)')
+    for (const label of ['Konflikte auflösen', 'Kopieren', 'Takt', 'Taktzug löschen']) expect(html).toContain(label)
+    expect(html).not.toContain('>Löschen<')
+    // a train alone: Löschen, and nothing to resolve where it runs clear
+    const alone = sheet()
+    expect(alone).toContain('Löschen')
+    expect(alone).not.toContain('Taktzug löschen')
+    expect(alone).toMatch(/disabled=""[^>]*title="Legt die Abfahrt/)
   })
 
   it('makes and chooses a timetable in the panel Fahrplan, with the variant it is laid on and its settings', () => {

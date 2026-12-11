@@ -130,6 +130,72 @@ export function numberAfter(number, step) {
 export const intervalCopies = (train, { every, count, numberStep = 2 }) =>
   Array.from({ length: count }, (_, i) => copyTrain(train, { shift: every * (i + 1), number: numberAfter(train.number, numberStep * (i + 1)) }))
 
+/** A train moved by `shift` [s], the departures it waits for with it; its ids as they are. */
+export function shiftTrain(train, shift) {
+  if (!shift) return train
+  return { ...train, departure: train.departure + shift, points: (train.points ?? []).map(p => (p.departure == null ? p : { ...p, departure: p.departure + shift })) }
+}
+
+/** How far the numbers of two trains one after the other in a Takt are apart: `16003` after `16001` is 2; 0 where they do not count on. */
+export function numberStepOf(first, second) {
+  const a = String(first ?? '').match(/^(.*?)(\d+)$/)
+  const b = String(second ?? '').match(/^(.*?)(\d+)$/)
+  return a && b && a[1] === b[1] ? Number(b[2]) - Number(a[2]) : 0
+}
+
+/**
+ * A Takt made anew from its first train (intervalCopies): `lead` followed by
+ * `count` trains, each `every` [s] after the one before, their numbers
+ * counted on by `numberStep`. The trains of the Takt as it was (`members`,
+ * its first train first) keep their ids and their points' ids where they are
+ * still there, so a Takt edited stays the trains it was.
+ */
+export function remadeTakt(lead, members, { every, count, numberStep }) {
+  const out = [lead]
+  for (let i = 1; i <= count; i++) {
+    const was = members[i]
+    const moved = shiftTrain(lead, every * i)
+    out.push({
+      ...structuredClone(moved),
+      id: was?.id ?? newId(),
+      number: numberAfter(lead.number, numberStep * i),
+      points: moved.points.map((p, k) => ({ ...p, id: was?.points?.[k]?.id ?? newId() })),
+    })
+  }
+  return out
+}
+
+/**
+ * The numbers of a Takt's trains as one: `757301`, `757303` … `757319` read
+ * `7573xx` — the digits in which they differ, and all after them, an x each.
+ * One number, or numbers of other lengths, as the first.
+ */
+export function taktNumber(numbers) {
+  const list = numbers.map(n => String(n ?? ''))
+  const first = list[0] ?? ''
+  if (list.some(n => n.length !== first.length)) return first
+  let i = 0
+  while (i < first.length && list.every(n => n[i] === first[i])) i++
+  return i === first.length ? first : first.slice(0, i) + 'x'.repeat(first.length - i)
+}
+
+/**
+ * When the trains of a Takt run, as a timetable says it: `xx:58` where the
+ * Takt is whole hours, the minutes of the hour one after the other where it
+ * divides an hour — `xx:28/58` every 30 minutes —, else the first train's time.
+ */
+export function taktClock(seconds, every) {
+  if (!Number.isFinite(seconds)) return '–'
+  const pad = (n) => String(n).padStart(2, '0')
+  const minute = (s) => Math.floor((((Math.round(s) % 3600) + 3600) % 3600) / 60)
+  if (every > 0 && every % 3600 === 0) return `xx:${pad(minute(seconds))}`
+  if (every > 0 && 3600 % every === 0 && every % 60 === 0) {
+    const mins = Array.from({ length: 3600 / every }, (_, i) => minute(seconds + i * every)).sort((a, b) => a - b)
+    return `xx:${mins.map(pad).join('/')}`
+  }
+  return formatClock(seconds)
+}
+
 /** What a train of a Takt shares with the others: all but its id, number and the time it runs, its departures as offsets. */
 function taktShape(train) {
   const { id: _i, number: _n, departure, points = [], ...rest } = train

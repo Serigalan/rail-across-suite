@@ -51,9 +51,15 @@ Its rail has four sections: **Fahrplan**, **Züge**, **Fahrtübersicht** and **F
   where it waits and for whom, or where it conflicts and when; the list marks both. The times a block is held
   beyond the running (route setting, distant signal, release) are set there too.
 - **Takt**: copies of a train at an interval, their numbers counted on, committed with the dialog's Committen —
-  offered, as Kopieren and Löschen, once the train is committed. In the list a Takt shows its first train, the
-  others folded under it (`taktGroups`: trains alike but for number and time, each the same time after the last).
-  With a train of a Takt chosen, *Alle Taktzüge löschen* deletes the whole Takt after asking.
+  offered, as Kopieren and Löschen, once the train is committed. In the list a Takt is one row of its own
+  (`taktGroups`: trains alike but for number and time, each the same time after the last) — its numbers as one,
+  `RB 7573xx`, when its trains leave and arrive in the hour, `xx:58 → xx:28`, and its interval —, its trains
+  folded under it. Chosen, it opens on a page of its own: what is set there is set for all its trains, the others
+  following the first at the Takt (`remadeTakt`); *Takt* sets the interval, the number of trains and how their
+  numbers count on anew, *Kopieren* copies the whole Takt, *Taktzug löschen* deletes it after asking.
+- **Konflikte auflösen**: the train — on a Takt's page the whole Takt — moved later by what it is late by waiting
+  (or, where conflicts are only said, by the longest time it holds a block with another), on to the whole minute,
+  and run again, until it runs without conflicts or waits; a change of the draft, committed as any other.
 - **Speed and height**: under a train's page, its speed over its way — allowed, fastest, with its margin — and
   under it the height of the tracks along it, the stations it passes marked.
 - **Fahrzeit rechnen** (`src/runtime/`, what the Simulation-Tool was): in the same rail, its result under it in the

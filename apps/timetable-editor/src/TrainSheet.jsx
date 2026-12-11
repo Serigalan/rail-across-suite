@@ -1,9 +1,9 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Badge, Button, Checkbox, CommitButton, DiscardButton, IconButton, Message, NumberField, PlusIcon, SelectField, TextField, TrashIcon } from '@rail-across/ui'
-import { atPlace, CATEGORIES, categoryColor, formatClock, itineraryOptions, newPoint, parseClock, stopsAt, trainProblems, trainTitle, TURNAROUND } from '@rail-across/timetables'
+import { atPlace, CATEGORIES, categoryColor, formatClock, itineraryOptions, newPoint, parseClock, stopsAt, taktNumber, trainProblems, trainTitle, TURNAROUND } from '@rail-across/timetables'
 import { formatDistance, heightProfile, lngLatAt, marginValue, placeIdOf, placeOf, stationById } from '@rail-across/running-times'
 import { comfortsOf, curveFor, modeLabel, powerOf } from '@rail-across/vehicles'
-import { CopyIcon, DeleteIcon, DownIcon, IntervalIcon, UpIcon } from './icons.jsx'
+import { CopyIcon, DeleteIcon, DownIcon, IntervalIcon, ResolveIcon, UpIcon } from './icons.jsx'
 import { InfoTitle } from './Info.jsx'
 import MapView from './map/MapView.jsx'
 import RunChart from './runtime/RunChart.jsx'
@@ -51,7 +51,7 @@ function ActionButton({ icon, danger = false, children, ...rest }) {
   )
 }
 
-function Sheet({ t, language, train, run, timetables, stations, catalogue, record, net, mayEdit, titles, chartT, update, onCopy, onInterval, onDelete, locked = false, takt = null, onDeleteTakt }) {
+function Sheet({ t, language, train, run, runs, timetables, stations, catalogue, record, net, mayEdit, titles, chartT, update, onCopy, onInterval, onDelete, onResolve, canResolve = false, resolving = false, locked = false, takt = null }) {
   const entry = catalogue.entries.find(e => e.key === train.vehicle) ?? null
   const problems = trainProblems(train, stations, { vehicle: catalogue.loading || Boolean(entry), record })
   const set = (patch) => update(tr => ({ ...tr, ...patch }))
@@ -64,8 +64,10 @@ function Sheet({ t, language, train, run, timetables, stations, catalogue, recor
         )}
         <header className="tt-head">
           <div className="tt-title">
-            <h1><span className="tt-dot tt-dot-big" style={{ background: categoryColor(train.category) }} />{trainTitle(train) || t('train_unnamed')}</h1>
+            <h1><span className="tt-dot tt-dot-big" style={{ background: categoryColor(train.category) }} />
+              {takt ? trainTitle({ ...train, number: taktNumber(takt.members.map(m => m.number)) }) || t('train_unnamed') : trainTitle(train) || t('train_unnamed')}</h1>
             <div className="tt-badges">
+              {takt && <Badge>{t('takt_badge', { min: Math.round(takt.every / 60), n: takt.members.length })}</Badge>}
               {run?.rows && <Badge tone="ok">{t('runs_ok')}</Badge>}
               {problems.length > 0 && <Badge tone="warn">{t('problems_n', { n: problems.length })}</Badge>}
               {!problems.length && run && !run.rows && <Badge tone="warn">{t('train_cannot_run')}</Badge>}
@@ -73,16 +75,18 @@ function Sheet({ t, language, train, run, timetables, stations, catalogue, recor
           </div>
           {mayEdit && (
             <div className="ui-row tt-actions">
-              {/* Copying, a Takt and deleting are committed with their button: only once the train is committed, alike.
-                  All of them look like the commit — filled, the symbol before the word; what throws away or deletes in the colour of danger. */}
-              <ActionButton icon={<CopyIcon />} disabled={locked} title={locked ? t('commit_first') : undefined} onClick={onCopy}>{t('train_copy')}</ActionButton>
-              <ActionButton icon={<IntervalIcon />} disabled={locked} title={locked ? t('commit_first') : undefined} onClick={onInterval}>{t('interval')}</ActionButton>
-              <ActionButton danger icon={<DeleteIcon />} disabled={locked} title={locked ? t('commit_first') : undefined} onClick={onDelete}>{t('delete')}</ActionButton>
-              {takt && (
-                <ActionButton danger icon={<DeleteIcon />} disabled={locked} title={locked ? t('commit_first') : t('takt_delete_hint', { n: takt.length })} onClick={onDeleteTakt}>
-                  {t('takt_delete')}
-                </ActionButton>
-              )}
+              {/* Resolving conflicts moves the departure in the draft, as editing it does. Copying, a Takt and deleting are
+                  committed with their button: only once the train is committed, alike. All of them look like the commit —
+                  filled, the symbol before the word; what throws away or deletes in the colour of danger. On a Takt's page
+                  they act on the whole Takt. */}
+              <ActionButton icon={<ResolveIcon />} disabled={!canResolve || resolving} title={t(takt ? 'resolve_takt_hint' : 'resolve_hint')} onClick={onResolve}>
+                {t(resolving ? 'resolving' : 'resolve')}
+              </ActionButton>
+              <ActionButton icon={<CopyIcon />} disabled={locked} title={locked ? t('commit_first') : takt ? t('takt_copy_hint', { n: takt.members.length }) : undefined} onClick={onCopy}>{t('train_copy')}</ActionButton>
+              <ActionButton icon={<IntervalIcon />} disabled={locked} title={locked ? t('commit_first') : takt ? t('takt_edit_title') : undefined} onClick={onInterval}>{t('interval')}</ActionButton>
+              <ActionButton danger icon={<DeleteIcon />} disabled={locked} title={locked ? t('commit_first') : takt ? t('takt_delete_hint', { n: takt.members.length }) : undefined} onClick={onDelete}>
+                {t(takt ? 'takt_delete' : 'delete')}
+              </ActionButton>
               {/* What is open in the timetable, kept or thrown away beside the train's actions (decision 0017). */}
               <span className="tt-actions-gap" aria-hidden="true" />
               <DiscardButton language={language} className="ui-wc-btn-delete" disabled={timetables.busy || !timetables.drafted} onClick={timetables.dropDraft} />
@@ -112,6 +116,7 @@ function Sheet({ t, language, train, run, timetables, stations, catalogue, recor
               </div>
             </section>
 
+            {takt && <TaktCard t={t} takt={takt} runs={runs} />}
             <RouteCard t={t} train={train} stations={stations} record={record} run={run} problems={problems} ro={ro} update={update} />
           </div>
 
@@ -130,6 +135,34 @@ function Sheet({ t, language, train, run, timetables, stations, catalogue, recor
         {run?.result && chartT && <RunCard t={t} chartT={chartT} language={language} run={run} record={record} />}
       </div>
     </div>
+  )
+}
+
+/**
+ * The trains of a Takt: each with its number, when it leaves and arrives and
+ * whether it runs clear. What is set on the page is set for all of them; the
+ * first train's times stand for the others.
+ */
+function TaktCard({ t, takt, runs }) {
+  return (
+    <section className="tt-card">
+      <h2>{t('takt_trains', { n: takt.members.length })}</h2>
+      <p className="ui-muted">{t('takt_trains_note')}</p>
+      <ul className="tt-takt-trains">
+        {takt.members.map(m => {
+          const run = runs?.get(m.id)
+          const rows = run?.rows
+          return (
+            <li key={m.id}>
+              <span>{trainTitle({ ...m, name: '' }) || t('train_unnamed')}</span>
+              <span className="ui-muted">{rows?.length ? `${formatClock(rows[0].departure)} → ${formatClock(rows[rows.length - 1].arrival)}` : formatClock(m.departure)}</span>
+              {run?.conflicts?.length ? <Badge tone="danger" title={t('conflicts_n', { n: run.conflicts.length })}>!</Badge>
+                : run?.delay > 0.5 ? <Badge title={t('waits_blocks', { time: Math.round(run.delay) })}>+{Math.round(run.delay / 60)}′</Badge> : null}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 

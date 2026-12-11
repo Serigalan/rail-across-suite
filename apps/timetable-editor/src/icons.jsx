@@ -40,4 +40,6 @@ export const CopyIcon = () => <Svg><rect x="8" y="8" width="12" height="12" rx="
 /** A Takt: the same train again and again, at an interval. */
 export const IntervalIcon = () => <Svg><circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M9 2h6" /></Svg>
 /** Deleting a train, drawn as its neighbours Kopieren and Takt are. */
+/** Conflicts resolved: two paths that touched, one moved on clear of the other. */
+export const ResolveIcon = () => <Svg><path d="M3 7h9" /><path d="M3 17h5" /><path d="M12 17h9" /><path d="M16 13l4 4-4 4" /></Svg>
 export const DeleteIcon = () => <Svg><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></Svg>

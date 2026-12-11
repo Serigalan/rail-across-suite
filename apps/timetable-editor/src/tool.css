@@ -242,6 +242,10 @@ html, body { margin: 0; background: var(--ui-surface); }
 .tt-takt-toggle:hover { background: var(--ui-hover); color: var(--ui-fg); }
 .tt-takt-rest { margin: 0 0 0 22px; border-left: 2px solid var(--ui-border); }
 .tt-takt-rest > li:first-child .ui-list-row { border-top: 1px solid var(--ui-border); }
+/* A Takt's page: its trains, one to a line. */
+.tt-takt-trains { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--ui-fs-m); }
+.tt-takt-trains li { display: flex; align-items: center; gap: 10px; }
+.tt-takt-trains li > span:first-child { min-width: 7em; font-weight: 500; }
 
 /* ── the running time's result under the train computed ─────────────── */
 

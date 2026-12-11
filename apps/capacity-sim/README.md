@@ -10,7 +10,8 @@ blocking times
 - the **minimum headways** of the trains that follow each other there, by kind;
 - the **conflict areas** — what two or more trains of the period hold — and the **binding elements** of the
   critical chain — where each train's blocking time touches the one's before —, on a schematic plan of the variant
-  ([decision 0013](../../docs/decisions/0013-capacity.md));
+  ([decision 0013](../../docs/decisions/0013-capacity.md)), the schematic view the Signalling-Tool shows
+  (`@rail-across/plan/schematic`) in a box of a fixed aspect ratio;
 - how long each track and track section of a **station** is held;
 - the same for **another variant or stage** beside it.
 

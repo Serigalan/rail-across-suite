@@ -19,6 +19,7 @@
   "dependencies": {
     "@rail-across/capacity": "*",
     "@rail-across/core": "*",
+    "@rail-across/plan": "*",
     "@rail-across/running-times": "*",
     "@rail-across/timetables": "*",
     "@rail-across/ui": "*",

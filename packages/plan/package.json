@@ -11,6 +11,7 @@
   "exports": {
     ".": "./src/index.js",
     "./colors": "./src/model/speedColors.js",
+    "./schematic": "./src/schematic/index.js",
     "./plan.css": "./src/plan.css"
   },
   "scripts": {

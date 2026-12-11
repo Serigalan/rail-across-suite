@@ -6,7 +6,9 @@ The track network as a strip: the lines of the layout become horizontal lanes al
 switch joining two lanes a 45° connection. Only the length along the axis is to scale — read by projecting
 every track onto the reference within a corridor — so a switch sits where it sits in reality; which lane a
 track takes follows from which side of the reference it lies on. Two tracks that only meet at a switch, one ending
-where the other begins, lie end to end and may share a lane. It was the Layout-Tool's (its schematic
+where the other begins, lie end to end and may share a lane. Where a track turns away from the reference at an end — a line
+leaving at a junction — its projection would gain less and less x and pile its objects up; from where it leaves,
+its x runs on one metre for one metre of the track. It was the Layout-Tool's (its schematic
 overview, `packages/plan/src/model/planSchematicPlan.js`, cuts the strip into sheets) and moved
 here so the Signalling-Tool's schematic view lays the net out alike.
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { schematicLayout, schematicNetwork } from './layout.js'
+import { schematicLayout, schematicNetwork, unrolled } from './layout.js'
 
 import { tracks, switches, platforms, straight } from '../../test/schematicFixture.js'
 
@@ -70,5 +70,27 @@ describe('schematic layout', () => {
     expect(lane('C')).toBe(-1)
     expect(lane('K')).toBe(-2)
     expect(lane('T')).toBe(-1)
+  })
+
+  it('runs a track on along its own length where it turns away from the reference', () => {
+    // Along the reference for 200 m, then turning off it: the projection gains less and less, at last none.
+    const a = [0, 100, 200, 300, 400, 500].map((s, i) => ({ s, x: 1000 + [0, 100, 200, 260, 280, 270][i], off: -[0, 0, 5, 60, 150, 240][i] }))
+    const u = unrolled(a)
+    expect(u.map(q => q.x)).toEqual([1000, 1100, 1200, 1300, 1400, 1500])
+    expect(u.map(q => q.off)).toEqual(a.map(q => q.off))
+    // A track running against x, and one that keeps along the reference, as they are.
+    const back = a.map(q => ({ ...q, x: 2000 - q.x }))
+    expect(unrolled(back).map(q => q.x)).toEqual([1000, 900, 800, 700, 600, 500])
+    const straight = a.slice(0, 3)
+    expect(unrolled(straight)).toEqual(straight)
+  })
+
+  it('keeps the objects of a line leaving the strip apart, in their order', () => {
+    const away = [...tracks, straight('B', 2000, 0, 135, 600)]
+    // B leaves the end of track 1 at 45°: projected, a metre of it would gain only 0.7 m.
+    const l = schematicLayout({ tracks: away, switches, corridor: 1000 })
+    const xs = [100, 300, 500].map(s => l.stationX('B', s))
+    expect(xs[1] - xs[0]).toBeCloseTo(200, 0)
+    expect(xs[2] - xs[1]).toBeCloseTo(200, 0)
   })
 })

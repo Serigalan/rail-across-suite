@@ -63,15 +63,16 @@ choose a signal from names the track it stands at with it (*21-B · koennern.1*)
 At the plan's bottom right the view is chosen, and kept in the browser: the **site plan** — the net in its true
 position on the map — or the **schematic view**: the net as the core's schematic strip
 ([`@rail-across/core/schematic`](../../packages/core/docs/schematic.md), the one the Layout-Tool's schematic
-overview cuts into sheets) — its lines lanes along the longest of them, every switch a 45° connection, the length
+overview cuts into sheets), drawn as `@rail-across/plan/schematic` draws it in every tool — its lines lanes along the longest of them, every switch a 45° connection, the length
 along the lanes to scale — and on it the signalling in the symbols of a signalling plan, after the principles of
 DB Ril 819.9002 rather than its every measure: a signal folded down along its track in the direction it acts, its
 foot where it stands, the screen at the end of its mast — a main signal's rounded at its end, a multi-section
 signal's at both, a distant signal's towards the mast, a shunting signal a disc with its bar —, filled (the
 plans draw a signal the train works open; the domain does not say who works one yet); boards by their shape
 (Ne 1, Ne 2, Ne 4, Ne 5, Ne 14, Lf 1 – 7, Zs 3), every text on a symbol and a signal's name turned the way it
-acts, its top towards the mast; axle counters and joints on the track,
-PZB magnets beside the rail with their frequency, ETCS data points on it, filled where they are switched.
+acts, its top towards the mast; a virtual signal a dashed circle on its track, its name along it; axle counters
+and joints on the track, PZB magnets beside the rail with their frequency, ETCS data points on it, filled where
+they are switched — each turned with its track on a switch's diagonal; buffer stops a bracket at their face.
 
 The schematic view shows, picks, highlights and is edited from as the site plan is; setting anew is the site
 plan's, which it switches to. It has one scale both ways — a metre along the lanes a pixel at 100 %, the lanes

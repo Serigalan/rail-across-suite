@@ -31,6 +31,8 @@ const INDEX_CELL = 250
 const CONNECTOR_MAX = 500
 /** Strands closer than this in x still count as side by side [m]. */
 const LANE_CLEARANCE = 40
+/** The least x a metre of track gains where it still runs along the reference: about 25° off it. */
+const ALONG_RATE = 0.9
 /** How far from the reference a track may lie and still be drawn [m]. */
 export const DEFAULT_CORRIDOR = 300
 
@@ -147,6 +149,39 @@ function makeAxis(points, reach) {
     return best && best.dist <= reach ? best : null
   }
   return { project, length: station }
+}
+
+/**
+ * A track's samples with the stretches at its ends that turn away from the
+ * reference unrolled: there the projection gains less and less x — a line
+ * leaving the strip at a junction piles up at the point where it leaves, its
+ * objects one on the other. From the last sample (the first, at its start)
+ * up to which the track still runs along the reference, its x runs on one
+ * metre for one metre of the track, the way it runs.
+ */
+export function unrolled(a) {
+  const n = a.length
+  if (n < 2) return a
+  const good = []
+  let gain = 0
+  for (let i = 1; i < n; i++) if (Number.isFinite(a[i].x - a[i - 1].x)) gain += a[i].x - a[i - 1].x
+  const dir = gain < 0 ? -1 : 1
+  for (let i = 1; i < n; i++) {
+    const ds = a[i].s - a[i - 1].s
+    good.push(ds > 0 && dir * (a[i].x - a[i - 1].x) >= ALONG_RATE * ds)
+  }
+  const first = good.indexOf(true)
+  const last = good.lastIndexOf(true) + 1
+  if (first < 0) {
+    // Nowhere along: the whole track from its start, where it meets the strip.
+    const x0 = a.find(q => Number.isFinite(q.x))?.x
+    return x0 == null ? a : a.map(q => ({ ...q, x: x0 + dir * (q.s - a[0].s) }))
+  }
+  return a.map((q, i) => {
+    if (i < first) return { ...q, x: a[first].x - dir * (a[first].s - q.s) }
+    if (i > last) return { ...q, x: a[last].x + dir * (q.s - a[last].s) }
+    return q
+  })
 }
 
 const median = (vals) => {
@@ -297,10 +332,12 @@ export function schematicLayout({
     kmTable.reverse()
   }
 
-  // Each track: x and offset at its samples.
+  // Each track: x and offset at its samples. Where a track turns away from
+  // the reference at an end, its x runs on along its own length.
   const along = new Map()
   for (const [id, sm] of samples) {
-    along.set(id, sm.map(q => ({ s: q.s, ...proj(q.p) })))
+    const a = sm.map(q => ({ s: q.s, ...proj(q.p) }))
+    along.set(id, ref.parts.some(p => p.track.id === id) ? a : unrolled(a))
   }
 
   /** The x of a station of a track on the strip, from its samples; null for a track not drawn. */

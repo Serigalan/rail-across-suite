@@ -25,9 +25,10 @@ html, body { margin: 0; background: var(--ui-surface); }
 .cap-rate.over { color: var(--ui-danger, #c0392b); font-weight: 600; }
 .cap-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .cap-plan { background: var(--ui-bg); border-radius: 10px; box-shadow: var(--ui-shadow); padding: 8px; }
-.cap-plan-box { position: relative; width: 100%; min-height: 180px; overflow: hidden; }
-.cap-plan svg { position: absolute; inset: 0; display: block; cursor: grab; touch-action: none; user-select: none; }
-.cap-plan svg:active { cursor: grabbing; }
+.cap-plan-box { flex: none; width: 100%; min-height: 180px; border-radius: 6px; }
+/* The marks keep their width on the screen, however far the plan is zoomed. */
+.cap-plan-area { fill: none; stroke-width: 7px; stroke-opacity: 0.75; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cap-plan-binding { fill: none; stroke-width: 3.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .cap-plan-name { font-size: 11px; fill: var(--ui-muted, #5f6473); }
 .cap-plan-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 4px 0; font-size: var(--ui-fs-s, 12px); }
 .cap-plan-legend i { display: inline-block; width: 18px; height: 5px; border-radius: 2px; margin-right: 6px; vertical-align: 2px; }

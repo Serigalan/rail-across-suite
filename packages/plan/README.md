@@ -18,6 +18,15 @@ title block is only read); `extra` is what the tool draws of its own (below). Th
 German and English (`ui/texts.js`); the tool's `t` answers for what they lack. Load the module lazily: it brings
 jsPDF and MapLibre. `@rail-across/plan/colors` is the speeds' colours alone (`speedScale`), for a map.
 
+`@rail-across/plan/schematic` is the **schematic view** on the screen, the same in every tool that shows one —
+the Signalling-Tool's, the Kapazitäts-Sim's plan of a stretch: `useSchematicNet` lays the net out as the core's
+schematic strip ([`@rail-across/core/schematic`](../core/docs/schematic.md)), drawn once to one scale both ways —
+a metre along the lanes one unit, two lanes `GAP` apart, every switch a 45° connection —; `useSchematicView`
+measures the box and moves the view (the wheel zooms about the pointer, a drag moves, a click that did not move
+picks), fitted with `fitView`; `SchematicNet` draws the net in the drawing's units — tracks, switches with their
+numbers, platforms (an island's two edges as one), buffer stops, the tracks' names — in the group that zooms it.
+The tool draws its own on it. The styles (`.schema-*`) are in `plan.css`.
+
 Scaled site plans (Lagepläne) at 1:500 or 1:1000, a scaled overview of the tracks alone at 1:5000 or 1:10000
 and a schematic overview, as PDF or SVG, on long strip
 sheets with a DB-style title block. The module turns a project and the dialog's settings into a **plan
@@ -26,6 +35,7 @@ that model; the preview in the app shows the SVG, so it shows exactly what is pr
 
 ## Files
 
+`src/schematic/`: `useSchematic.js` (the layout, the view and its moves), `SchematicNet.jsx` (the net).
 `src/ui/`: `PlanExport.jsx` (the dialog: `PlanSheetFields`, `PlanContentSection`; the title block's kind in its
 section and its fields, `PlanHeaderFields`, on a page of their own opened from there — „Schriftfeld ausfüllen“,
 with how much is filled in),

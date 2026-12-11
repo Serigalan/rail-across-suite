@@ -384,7 +384,7 @@ function OccupancyCard({ t, train, run, record, stations, titles }) {
     const was = seen.get(key)
     seen.set(key, was ? { ...was, begin: Math.min(was.begin, c.begin), end: Math.max(was.end, c.end) } : c)
   }
-  const shown = [...seen.values()]
+  const met = [...seen.values()]
   return (
     <section className="tt-card">
       <h2>{t('card_occupancy')}</h2>
@@ -396,11 +396,11 @@ function OccupancyCard({ t, train, run, record, stations, titles }) {
           {run.delay > 0.5 && <li><strong>{t('wait_delay', { delay: duration(t, run.delay) })}</strong></li>}
         </ul>
       )}
-      {shown.length > 0 && (
+      {met.length > 0 && (
         <>
-          <Message tone="warn">{t('conflicts_n', { n: shown.length })}</Message>
+          <Message tone="warn">{t('conflicts_n', { n: met.length })}</Message>
           <ul className="tt-waits tt-conflicts">
-            {shown.slice(0, 8).map((c, i) => (
+            {met.slice(0, 8).map((c, i) => (
               <li key={i}>{t(c.section ? 'conflict_line_section' : 'conflict_line', { train: names([c.other]), block: blockName(c.block), section: c.section ? sectionName(c.section) : '', from: formatClock(c.begin, { seconds: true }), to: formatClock(c.end, { seconds: true }) })}</li>
             ))}
           </ul>
@@ -412,7 +412,7 @@ function OccupancyCard({ t, train, run, record, stations, titles }) {
           gap: duration(t, run.headway.gap), least: duration(t, run.headway.least),
         })}</Message>
       )}
-      {!waits.length && !detours.length && !shown.length && !run.headway && <p className="ui-muted">{t('blocks_free')}</p>}
+      {!waits.length && !detours.length && !met.length && !run.headway && <p className="ui-muted">{t('blocks_free')}</p>}
     </section>
   )
 }

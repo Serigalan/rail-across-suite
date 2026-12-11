@@ -282,4 +282,15 @@ describe('what it shows of runs', () => {
     expect(html).toContain('Blockbelegung')
     expect(html).toContain('Fährt 1 min 30 s später ab – wegen ICE 1')
   })
+
+  it('names the stop a train waits at on its way, beside its conflicts', () => {
+    const waiting = {
+      ...run, blocks: [{ index: 0, signalId: null }, { index: 1, signalId: null }],
+      waits: [{ offset: 1400, point: 1, wait: 420, because: ['y'] }],
+      conflicts: [{ other: 'y', block: 1, begin: 25300, end: 25320 }], delay: 420,
+    }
+    const html = sheet({ run: waiting, titles: new Map([['y', 'ICE 1']]) })
+    expect(html).toContain('Hält in B-Halt 7 min länger – wegen ICE 1')
+    expect(html).toContain('1 Konflikt(e) mit anderen Zügen')
+  })
 })

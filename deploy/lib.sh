@@ -74,6 +74,14 @@ load_config() {
   # threads of one process — 3G holds two of each.
   RA_CLOUDJOBS_MEMORY=${RA_CLOUDJOBS_MEMORY:-3G}
   RA_SERVER_MEMORY=${RA_SERVER_MEMORY:-4G}
+  # The Content-Security-Policy (templates/Caddyfile): `report` has the browser say in its console what the
+  # policy would block, `enforce` blocks it.
+  RA_CSP=${RA_CSP:-report}
+  case "$RA_CSP" in
+    report) RA_CSP_HEADER=Content-Security-Policy-Report-Only ;;
+    enforce) RA_CSP_HEADER=Content-Security-Policy ;;
+    *) die "RA_CSP must be report or enforce" ;;
+  esac
   # What deploy.sh may put on this instance: "main" (git pull, the test
   # server) or "tags" (only prod-* tags with a green CI, production).
   RA_TRACK=${RA_TRACK:-main}
@@ -88,7 +96,7 @@ load_config() {
     RA_SERVER_LOG RA_CADDY RA_UPSTREAM RA_SITE_ROOT RA_TRUST_PROXY \
     RA_CADDY_DIR RA_CADDY_SITE RA_CADDY_RELOAD RA_ADMIN_LOGIN \
     RA_CLOUDJOBS_PARALLEL RA_CLOUDRUNS_PARALLEL RA_CLOUDJOBS_MEMORY \
-    RA_SERVER_MEMORY RA_TRACK RA_GITHUB_REPO RA_CARGO RA_SERVER_BIN
+    RA_SERVER_MEMORY RA_CSP RA_CSP_HEADER RA_TRACK RA_GITHUB_REPO RA_CARGO RA_SERVER_BIN
 
   case "$RA_BIND" in 0.0.0.0|::|'') die "RA_BIND=$RA_BIND would put the services on every interface" ;; esac
   case "$RA_CADDY" in system|external) ;; *) die "RA_CADDY must be system or external" ;; esac

@@ -114,6 +114,13 @@
 		X-Content-Type-Options nosniff
 		X-Frame-Options SAMEORIGIN
 		Referrer-Policy strict-origin-when-cross-origin
+		# Scripts of the site only — no inline script, no handler in markup:
+		# what a project's text could smuggle into a page does not run. The
+		# WebAssembly modules compile, maps and pictures come from elsewhere,
+		# the map's workers from blob: URLs. RA_CSP: reported or enforced. Only
+		# where the answer has none: a picture of a project (/api/blobs) keeps
+		# the project server's stricter one.
+		?@RA_CSP_HEADER@ "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 	}
 
 	encode zstd gzip

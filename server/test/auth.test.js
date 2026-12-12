@@ -80,6 +80,20 @@ describe('signing in', () => {
     expect((await tryFrom('203.0.113.5', 'max', PW)).statusCode).toBe(200)
   })
 
+  it('brakes trying out the current password with a session, as signing in', async () => {
+    ctx = await setup()
+    const max = await signIn(ctx.app, 'max')
+    const change = (current) => max('POST', '/api/me/password', { current, next: 'a new password 12' })
+    for (let i = 1; i < BRAKE_ATTEMPTS; i++) expect((await change(`wrong password ${i}`)).statusCode).toBe(403)
+    const last = await change('wrong password 5')
+    expect(last.statusCode).toBe(429)
+    expect(last.json()).toMatchObject({ error: 'too_many_attempts', retryAfter: 60 })
+    // The right one waits too, then goes through.
+    expect((await change(PW)).statusCode).toBe(429)
+    ctx.clock.t += 61 * 1000
+    expect((await change(PW)).statusCode).toBe(204)
+  })
+
   it('believes X-Forwarded-For only from the proxy (R8.3)', async () => {
     ctx = await setup()
     const tryFrom = (remoteAddress, xff) => ctx.app.inject({

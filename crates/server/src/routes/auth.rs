@@ -64,9 +64,23 @@ pub fn password(ctx: &mut Ctx) -> Res {
     let u = ctx.user.clone().ok_or_else(|| ApiError::new(401, "unauthenticated"))?;
     let s = |v: Option<&Value>| v.filter(|v| !v.is_null()).map(|v| js_string(Some(v))).unwrap_or_default();
     let (current, next) = (ctx.req.field("current"), ctx.req.field("next"));
-    if !auth::verify_password(&u.password_hash, &s(current)) {
-        return Err(ApiError::new(403, "wrong_password"));
+    // The same brake as signing in: with a session someone else got hold of, the password is not to be tried
+    // out here either.
+    let address = ctx.req.ip.clone();
+    let wait = auth::braked(ctx.app, &u.login, &address);
+    if wait > 0 {
+        return Err(ApiError::new(429, "too_many_attempts").with("retryAfter", json!(wait)));
     }
+    if !auth::verify_password(&u.password_hash, &s(current)) {
+        auth::record_failure(ctx.app, &u.login, &address);
+        let after = auth::braked(ctx.app, &u.login, &address);
+        return Err(if after > 0 {
+            ApiError::new(429, "too_many_attempts").with("retryAfter", json!(after))
+        } else {
+            ApiError::new(403, "wrong_password")
+        });
+    }
+    auth::clear_failures(ctx.app, &u.login, &address);
     if !auth::password_acceptable(next) {
         return Err(ApiError::new(422, "password_too_short"));
     }

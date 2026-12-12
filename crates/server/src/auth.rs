@@ -185,6 +185,11 @@ pub fn check(app: &crate::app::App, db: &Connection, login: &str, password: &str
     Ok(None)
 }
 
+/// The failures of `login` from `address` forgotten: it was given the right password.
+pub fn clear_failures(app: &crate::app::App, login: &str, address: &str) {
+    app.failures.locked().remove(&key(login, address));
+}
+
 /// A failed login of `login` from `address`, counted toward the brake.
 pub fn record_failure(app: &crate::app::App, login: &str, address: &str) {
     let now = app.now();

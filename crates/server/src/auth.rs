@@ -15,6 +15,9 @@ use crate::util::{Locked, base64url, iso, random_bytes, sha256_hex};
 const PASSWORD_MIN: usize = 12;
 /// A session lives this long without being used [ms].
 pub const SESSION_IDLE: i64 = 30 * 24 * 3600 * 1000;
+/// A session is renewed at most this often [ms]: every page asks for /api/me (Caddy's forward_auth, for each of
+/// its files), and a write per request is a write the next request waits for. Against 30 days, an hour is nothing.
+pub const SESSION_RENEW: i64 = 3600 * 1000;
 pub const BRAKE_ATTEMPTS: u32 = 5;
 const BRAKE_MS: i64 = 60 * 1000;
 /// Failed sign-ins from one address, whatever the logins, before the address waits: one who tries a common
@@ -226,9 +229,9 @@ pub fn open_session(db: &Connection, user_id: i64, now: i64) -> rusqlite::Result
 pub fn resolve_session(db: &Connection, token: Option<&str>, now: i64) -> rusqlite::Result<Option<User>> {
     let Some(token) = token.filter(|t| !t.is_empty()) else { return Ok(None) };
     let h = sha256_hex(token.as_bytes());
-    let Some((user_id, expires)) = db
-        .query_row("SELECT user_id, expires_at FROM session WHERE token_hash = ?", [&h], |r| {
-            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+    let Some((user_id, expires, last_seen)) = db
+        .query_row("SELECT user_id, expires_at, last_seen_at FROM session WHERE token_hash = ?", [&h], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))
         })
         .optional()?
     else {
@@ -243,10 +246,12 @@ pub fn resolve_session(db: &Connection, token: Option<&str>, now: i64) -> rusqli
         db.execute("DELETE FROM session WHERE user_id = ?", [user_id])?;
         return Ok(None);
     };
-    db.execute(
-        "UPDATE session SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?",
-        params![iso(now), iso(now + SESSION_IDLE), h],
-    )?;
+    if crate::util::parse_iso(&last_seen).is_none_or(|seen| now - seen >= SESSION_RENEW || now < seen) {
+        db.execute(
+            "UPDATE session SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?",
+            params![iso(now), iso(now + SESSION_IDLE), h],
+        )?;
+    }
     Ok(Some(user))
 }
 

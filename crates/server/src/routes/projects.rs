@@ -81,10 +81,12 @@ pub fn create(ctx: &mut Ctx) -> Res {
         return Err(ApiError::new(403, "template_admin"));
     }
     let timetables = checked_timetables(ctx.req.field("timetables").filter(|v| !v.is_null()).unwrap_or(&json!([])))?;
-    let checked = match ctx.req.field("payload").filter(|v| !v.is_null()) {
-        Some(given) => check_record(given)?,
-        None => check_kept(json!({ "id": "new", "tracks": [], "switches": [], "platforms": [] }))?,
-    };
+    // The core's checks of a whole record take their time: the other requests go on meanwhile.
+    let req = ctx.req;
+    let checked = ctx.db.without(|| match req.field("payload").filter(|v| !v.is_null()) {
+        Some(given) => check_record(given),
+        None => check_kept(json!({ "id": "new", "tracks": [], "switches": [], "platforms": [] })),
+    })?;
     let variant_name = text(ctx.req.field("variantName"), 100)
         .filter(|n| !n.is_empty())
         .unwrap_or_else(|| if template { "Vorlage" } else { "Bestand" }.into());
@@ -252,7 +254,8 @@ pub fn copy(ctx: &mut Ctx) -> Res {
     .ok_or_else(|| ApiError::new(422, "variant_mismatch"))?;
     let title = text(ctx.req.field("title"), 200).filter(|t| !t.is_empty()).unwrap_or_else(|| p.title.clone());
     let head = s.revision(from.head_revision_id)?.ok_or_else(not_found)?;
-    let checked = check_record(&head.payload)?;
+    let checked = ctx.db.without(|| check_record(&head.payload))?;
+    let s = store(ctx);
     let ((pid, vid, rid), copied) = transaction(&ctx.db, || {
         let made = s.create_project(
             &title,
@@ -389,8 +392,7 @@ pub fn remaps(ctx: &mut Ctx) -> Res {
 pub fn check_in(ctx: &mut Ctx) -> Res {
     let u = ctx.user()?.clone();
     let v = variant_or_404(ctx, ctx.req.param("id"), &u)?;
-    let s = store(ctx);
-    not_template(&s.project(&v.project_id)?.ok_or_else(not_found)?, Some(&v))?;
+    not_template(&store(ctx).project(&v.project_id)?.ok_or_else(not_found)?, Some(&v))?;
     let b = ctx.req.json();
     let base = b
         .get("base")
@@ -398,7 +400,10 @@ pub fn check_in(ctx: &mut Ctx) -> Res {
         .map(|f| f as i64);
     let Some(base) = base else { return Err(ApiError::new(422, "base_required")) };
     if base != v.head_revision_id {
-        return Ok(Resp::json(409, json!({ "error": "stale_base", "head": s.revision_meta(v.head_revision_id)? })));
+        return Ok(Resp::json(
+            409,
+            json!({ "error": "stale_base", "head": store(ctx).revision_meta(v.head_revision_id)? }),
+        ));
     }
     let merge_parent = b.get("mergeParent").filter(|m| !m.is_null());
     let mut merge_id = None;
@@ -413,7 +418,10 @@ pub fn check_in(ctx: &mut Ctx) -> Res {
     if !remaps.is_array() {
         return Err(ApiError::new(422, "invalid_remaps"));
     }
-    let checked = check_record(b.get("payload").unwrap_or(&Value::Null))?;
+    // The core's checks of the whole record, the connection let go meanwhile: the head is checked again when the
+    // revision is written (Store::check_in), so a check-in that came in between still makes this one stale.
+    let checked = ctx.db.without(|| check_record(b.get("payload").unwrap_or(&Value::Null)))?;
+    let s = store(ctx);
     if checked.record.get("id").and_then(Value::as_str) != Some(&v.project_id) {
         return Err(ApiError::new(422, "project_mismatch"));
     }

@@ -32,6 +32,16 @@
 		file_server
 	}
 
+	# The other modules' built, hashed files too — the suite's code, which is
+	# public anyway, nothing of a project. Asked of the project server, each
+	# of them was a request for /api/me, and a page loads dozens of them; the
+	# page itself, which names them, is still asked for below.
+	@module_assets path /civil/assets/* /signalling/assets/* /catenary/assets/* /noise/assets/* /simulation/assets/* /vehicles/assets/* /timetable/assets/* /capacity/assets/* /construction/assets/*
+	handle @module_assets {
+		root * @RA_SITE_ROOT@
+		file_server
+	}
+
 	# The local version: its start where the worker is not there yet, else the
 	# built site's file under the path without /local.
 	redir /local /local/ 308

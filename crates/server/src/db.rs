@@ -41,6 +41,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
 pub fn open_database(file: &str, now_iso: &str) -> rusqlite::Result<Connection> {
     let db = Connection::open(file)?;
     db.pragma_update(None, "journal_mode", "WAL")?;
+    // In WAL mode NORMAL syncs at checkpoints instead of at every commit: the database stays whole on a crash of
+    // the machine, only its last commits may be lost. FULL cost a write to the disk (some 5 ms) per commit, and
+    // the session's renewal is one — every request waited for it behind the one connection.
+    db.pragma_update(None, "synchronous", "NORMAL")?;
     db.pragma_update(None, "foreign_keys", "ON")?;
     db.busy_timeout(std::time::Duration::from_millis(5000))?;
     migrate(&db, now_iso)?;

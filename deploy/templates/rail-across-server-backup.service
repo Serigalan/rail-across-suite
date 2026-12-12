@@ -8,3 +8,31 @@ User=@RA_USER@
 WorkingDirectory=@RA_REPO@/server
 Environment=RA_SERVER_DB=@RA_DB@
 ExecStart=/bin/sh -c '@RA_SERVER_BIN@ backup "@RA_BACKUPS@/rail-across-$(date +%%F).sqlite" && find "@RA_BACKUPS@" -name "rail-across-*.sqlite" -mtime +@RA_BACKUP_DAYS@ -delete'
+# Hardening: the service writes its data and nothing else of the system, sees
+# no other user's processes or home, has no capabilities and no devices, and
+# speaks Unix sockets only. ReadWritePaths with '-': a path left out of
+# the configuration's layout does not keep the service from starting.
+NoNewPrivileges=true
+UMask=0027
+ProtectSystem=strict
+ReadWritePaths=-@RA_DB_DIR@ -@RA_BACKUPS@
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=

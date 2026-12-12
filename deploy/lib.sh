@@ -46,6 +46,8 @@ load_config() {
   RA_USER=${RA_USER:-rail-across$sfx}
   RA_DATA=${RA_DATA:-/var/lib/rail-across$sfx}
   RA_DB=${RA_DB:-$RA_DATA/rail-across.sqlite}
+  # The database's directory: its -wal and -shm files, and the admin's downloads beside it.
+  RA_DB_DIR=$(dirname "$RA_DB")
   RA_BACKUPS=${RA_BACKUPS:-$RA_DATA/backups}
   RA_BACKUP_DAYS=${RA_BACKUP_DAYS:-30}
   # How long a build's hashed files stay in the site after a later build no longer has them [days].
@@ -71,7 +73,7 @@ load_config() {
   # RA_CLOUDJOBS_PARALLEL preparations and RA_CLOUDRUNS_PARALLEL long runs,
   # threads of one process — 3G holds two of each.
   RA_CLOUDJOBS_MEMORY=${RA_CLOUDJOBS_MEMORY:-3G}
-  RA_SERVER_MEMORY=${RA_SERVER_MEMORY:-infinity}
+  RA_SERVER_MEMORY=${RA_SERVER_MEMORY:-4G}
   # What deploy.sh may put on this instance: "main" (git pull, the test
   # server) or "tags" (only prod-* tags with a green CI, production).
   RA_TRACK=${RA_TRACK:-main}
@@ -81,7 +83,7 @@ load_config() {
   RA_CARGO=${RA_CARGO:-$(command -v cargo || echo "${HOME:-/root}/.cargo/bin/cargo")}
   RA_SERVER_BIN=${RA_SERVER_BIN:-$RA_REPO/target/release/rail-across-server}
   RA_STATE=$RA_DATA/.deploy-state
-  export RA_DOMAIN RA_INSTANCE RA_UNIT_PREFIX RA_LABEL RA_REPO RA_SITE_DIR RA_USER RA_DATA RA_DB \
+  export RA_DOMAIN RA_INSTANCE RA_UNIT_PREFIX RA_LABEL RA_REPO RA_SITE_DIR RA_USER RA_DATA RA_DB RA_DB_DIR \
     RA_BACKUPS RA_BACKUP_DAYS RA_ASSET_DAYS RA_TERRAIN_CACHE RA_CLOUDS RA_OSRD RA_BIND RA_SERVER_PORT \
     RA_SERVER_LOG RA_CADDY RA_UPSTREAM RA_SITE_ROOT RA_TRUST_PROXY \
     RA_CADDY_DIR RA_CADDY_SITE RA_CADDY_RELOAD RA_ADMIN_LOGIN \

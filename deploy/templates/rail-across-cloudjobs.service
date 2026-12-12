@@ -22,7 +22,34 @@ MemoryMax=@RA_CLOUDJOBS_MEMORY@
 TimeoutStopSec=20
 Restart=on-failure
 RestartSec=5
+# Hardening: the service writes its data and nothing else of the system, sees
+# no other user's processes or home, has no capabilities and no devices, and
+# speaks IP and Unix sockets only. ReadWritePaths with '-': a path left out of
+# the configuration's layout does not keep the service from starting.
 NoNewPrivileges=true
+UMask=0027
+ProtectSystem=strict
+ReadWritePaths=-@RA_DB_DIR@ -@RA_CLOUDS@
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
 
 [Install]
 WantedBy=multi-user.target

@@ -282,15 +282,23 @@ if [ "$build" = 1 ]; then
       return 0
     }
     for m in "${apps[@]}"; do
-      name=$(module_field "$m" 1)
+      name=$(module_field "$m" 1) first=''
       for p in $(module_field "$m" 3 | tr , ' '); do
         if [ "$p" = . ]; then
           rsync -a --delete "${keep[@]}" "${protect[@]}" "$out/$name/" "$RA_SITE_DIR/"
           prune_assets "$RA_SITE_DIR"
-        else
+        elif [ -z "$first" ]; then
+          first=$p
+          [ -L "$RA_SITE_DIR/$p" ] && rm -f "$RA_SITE_DIR/$p"
           mkdir -p "$RA_SITE_DIR/$p"
           rsync -a --delete "${protect[@]}" "$out/$name/" "$RA_SITE_DIR/$p/"
           prune_assets "$RA_SITE_DIR/$p"
+        else
+          # A further address of the same build (the Layout-Tool's /civil/):
+          # a link to the first, not a copy — one set of files, which a
+          # browser keeps once. Its files are named relative to the page.
+          [ -d "$RA_SITE_DIR/$p" ] && [ ! -L "$RA_SITE_DIR/$p" ] && rm -rf "${RA_SITE_DIR:?}/${p:?}"
+          ln -sfn "$first" "$RA_SITE_DIR/$p"
         fi
       done
       set_module_state "$name" "$commit" "$deployed" "$core"

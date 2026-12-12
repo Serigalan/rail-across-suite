@@ -313,6 +313,14 @@ describe('images', () => {
     expect((await max('GET', '/api/projects')).json().projects[0].imageHash).toBe(hash)
   })
 
+  it('a picture the server does not have is none: neither listed nor kept in the record', async () => {
+    const { max } = await start()
+    const unknown = 'ab'.repeat(32)
+    const { variantId } = await newProject(max, { tracks: [], imageHash: unknown })
+    expect((await max('GET', '/api/projects')).json().projects[0].imageHash).toBeNull()
+    expect((await max('GET', `/api/variants/${variantId}/head`)).json().payload.imageHash).toBeUndefined()
+  })
+
   it('a variant can be asked for its head without the record', async () => {
     const { max } = await start()
     const { variantId, revisionId } = await newProject(max)

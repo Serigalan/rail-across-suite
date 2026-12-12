@@ -191,7 +191,8 @@ impl<'a> Store<'a> {
         self.db
             .query_row(
                 "SELECT r.id, r.project_id, r.number, r.variant_id, r.parent_id, r.merge_parent_id, r.author_id,
-                        r.created_at, r.message, r.image_hash, u.name AS author_name
+                        r.created_at, r.message, u.name AS author_name,
+                        CASE WHEN EXISTS (SELECT 1 FROM blob b WHERE b.hash = r.image_hash) THEN r.image_hash END AS image_hash
                  FROM revision r JOIN user u ON u.id = r.author_id WHERE r.id = ?",
                 [id],
                 |r| {
@@ -244,7 +245,7 @@ impl<'a> Store<'a> {
         else {
             return Ok(None);
         };
-        let payload = match version {
+        let mut payload = match version {
             STORED_FORMAT => unpack(&payload).ok_or_else(|| ApiError::new(500, "internal"))?,
             STORED_FORMAT_CORE_5_0 | STORED_FORMAT_CORE_4_0 | STORED_FORMAT_REFERENCES | STORED_FORMAT_LIFESPANS | STORED_FORMAT_STAGES | STORED_FORMAT_1_0 => {
                 unpack(&payload)
@@ -253,12 +254,35 @@ impl<'a> Store<'a> {
             }
             _ => return Err(ApiError::new(409, "format_outdated")),
         };
+        // A picture the server does not have is none: the record goes on without it, and saved again it is gone.
+        self.drop_unknown_image(&mut payload)?;
         Ok(Some(Revision {
             meta: self.revision_meta(id)?,
             payload,
             remaps: serde_json::from_str(&remaps).unwrap_or(json!([])),
             error_keys: serde_json::from_str::<Vec<Value>>(&keys).unwrap_or_default(),
         }))
+    }
+
+    /// Whether the server has the blob of `hash`.
+    pub fn has_blob(&self, hash: &str) -> rusqlite::Result<bool> {
+        Ok(self.db.query_row("SELECT 1 FROM blob WHERE hash = ?", [hash], |_| Ok(())).optional()?.is_some())
+    }
+
+    /// A record's `imageHash` taken out where it names no blob of the server (a file of another server, say):
+    /// the project list would ask for the picture each time and get 404.
+    pub fn drop_unknown_image(&self, record: &mut Value) -> rusqlite::Result<()> {
+        let unknown = match record.get("imageHash") {
+            Some(Value::String(h)) => !self.has_blob(h)?,
+            Some(_) => true,
+            None => false,
+        };
+        if unknown {
+            if let Some(o) = record.as_object_mut() {
+                o.remove("imageHash");
+            }
+        }
+        Ok(())
     }
 
     /// Whether `user` may see a project (decision 127).
@@ -403,7 +427,9 @@ impl<'a> Store<'a> {
             .query_row("SELECT COALESCE(MAX(number), 0) + 1 FROM revision WHERE project_id = ?", [project_id], |r| {
                 r.get(0)
             })?;
-        let doc = rail_across_doc::persistence::project_document(payload, false, true).map_err(|e| ApiError::new(422, &e.code))?;
+        let mut payload = payload.clone();
+        self.drop_unknown_image(&mut payload)?;
+        let doc = rail_across_doc::persistence::project_document(&payload, false, true).map_err(|e| ApiError::new(422, &e.code))?;
         let image = payload.get("imageHash").and_then(Value::as_str).map(str::to_string);
         self.db.execute(
             "INSERT INTO revision (project_id, number, variant_id, parent_id, merge_parent_id, author_id, created_at,

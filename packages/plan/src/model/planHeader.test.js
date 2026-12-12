@@ -37,3 +37,22 @@ describe('the compact block\'s rows', () => {
     expect(normalizeHeader({ lines: ['Ausbau', undefined, 'km {range}'] }).lines).toEqual(['Ausbau', '', 'km {range}'])
   })
 })
+
+describe('the pictures of the title block', () => {
+  const png = 'data:image/png;base64,iVBORw0KGgo='
+  it('are kept where they are a picture\'s data URL and size', () => {
+    const logo = { dataUrl: png, w: 3, h: 1 }
+    expect(normalizeHeader({ brand: { logo } }).brand.logo).toEqual(logo)
+    expect(normalizeHeader({ sketch: logo }).sketch).toEqual(logo)
+    expect(normalizeHeader({ parties: { owner: { logo } } }).parties.owner.logo).toEqual(logo)
+  })
+
+  it('are none where a member wrote anything else there', () => {
+    const evil = { dataUrl: 'x" onerror="alert(1)', w: 3, h: 1 }
+    expect(normalizeHeader({ brand: { logo: evil } }).brand.logo).toBeNull()
+    expect(normalizeHeader({ sketch: evil }).sketch).toBeNull()
+    expect(normalizeHeader({ parties: { owner: { logo: evil } } }).parties.owner.logo).toBeNull()
+    expect(normalizeHeader({ brand: { logo: { dataUrl: 'javascript:alert(1)', w: 1, h: 1 } } }).brand.logo).toBeNull()
+    expect(normalizeHeader({ brand: { logo: { dataUrl: png, w: 'x', h: 1 } } }).brand.logo).toBeNull()
+  })
+})

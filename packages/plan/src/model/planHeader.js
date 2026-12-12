@@ -1,3 +1,5 @@
+import { storedImage } from './planImage'
+
 /**
  * The editable fields of a plan's title block. The parties follow the columns
  * of the block from left to right; `signs` is whether a party gets the lines
@@ -64,11 +66,14 @@ export const normalizeHeader = (stored) => {
     subtitle: stored?.subtitle ?? '',
     range: stored?.range ?? '',
     code: stored?.code ?? '',
-    sketch: stored?.sketch ?? null,
+    // The pictures as pictures only: whatever else a member wrote there is none (planImage.js).
+    sketch: storedImage(stored?.sketch),
     showEpsg: stored?.showEpsg !== false,
-    brand: { ...base.brand, ...stored?.brand },
+    brand: { ...base.brand, ...stored?.brand, logo: storedImage(stored?.brand?.logo) },
     lines: [0, 1, 2].map(k => String(stored?.lines?.[k] ?? '')),
-    parties: Object.fromEntries(PARTIES.map(p => [p.key, { ...base.parties[p.key], ...stored?.parties?.[p.key] }])),
+    parties: Object.fromEntries(PARTIES.map(p => [p.key, {
+      ...base.parties[p.key], ...stored?.parties?.[p.key], logo: storedImage(stored?.parties?.[p.key]?.logo),
+    }])),
     staff: Object.fromEntries(STAFF.map(s => {
       const row = { ...base.staff[s.key], ...stored?.staff?.[s.key] }
       return [s.key, { ...row, date: toIsoDate(row.date) }]

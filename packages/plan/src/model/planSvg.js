@@ -9,6 +9,7 @@
  * hence the negation.
  */
 
+import { isImageDataUrl } from './planImage'
 import { inlineSvg, svgText } from './svgInline'
 
 const SUB_SIZE = '75%'
@@ -30,8 +31,8 @@ function pathData(d) {
 function renderPath(item) {
   const attrs = [
     `d="${pathData(item.d)}"`,
-    `fill="${item.fill ?? 'none'}"`,
-    item.stroke ? `stroke="${item.stroke}" stroke-width="${num(item.width)}"` : 'stroke="none"',
+    `fill="${esc(item.fill ?? 'none')}"`,
+    item.stroke ? `stroke="${esc(item.stroke)}" stroke-width="${num(item.width)}"` : 'stroke="none"',
     item.dash ? `stroke-dasharray="${item.dash.map(num).join(' ')}"` : '',
     item.opacity < 1 ? `opacity="${num(item.opacity)}"` : '',
   ].filter(Boolean)
@@ -43,7 +44,7 @@ function renderText(item, ids) {
   const spans = item.parts.map(p => {
     const attrs = []
     if (p.sub) attrs.push(`font-size="${SUB_SIZE}"`, `baseline-shift="${SUB_SHIFT}"`)
-    if (p.color) attrs.push(`fill="${p.color}"`)
+    if (p.color) attrs.push(`fill="${esc(p.color)}"`)
     return attrs.length ? `<tspan ${attrs.join(' ')}>${esc(p.t)}</tspan>` : esc(p.t)
   }).join('')
   // xml:space keeps the spacing the model set: SVG folds repeated spaces by
@@ -51,9 +52,9 @@ function renderText(item, ids) {
   // backend, measuring glyph by glyph, does honour.
   // A halo is the text's own stroke, painted under its fill.
   const halo = item.halo
-    ? ` stroke="${item.halo.color}" stroke-width="${num(2 * item.halo.width)}" stroke-linejoin="round" paint-order="stroke"`
+    ? ` stroke="${esc(item.halo.color)}" stroke-width="${num(2 * item.halo.width)}" stroke-linejoin="round" paint-order="stroke"`
     : ''
-  const common = `font-size="${num(item.size)}" fill="${item.color}"${item.bold ? ' font-weight="bold"' : ''}${halo} xml:space="preserve"`
+  const common = `font-size="${num(item.size)}" fill="${esc(item.color)}"${item.bold ? ' font-weight="bold"' : ''}${halo} xml:space="preserve"`
 
   // A label with a path is set along it — this is what SVG's textPath is for.
   if (item.path?.length > 1) {
@@ -89,7 +90,9 @@ function renderImage(item, ids) {
     const nested = inlineSvg(svgText(item.dataUrl), item, `logo${ids.next++}`)
     if (nested) return nested
   }
-  return `<image href="${item.dataUrl}"${place}/>`
+  // Only a picture's data URL becomes one: anything else could leave the attribute (planImage.js).
+  if (!isImageDataUrl(item.dataUrl)) return ''
+  return `<image href="${esc(item.dataUrl)}"${place}/>`
 }
 
 function renderItems(items, ids, inkscape = null) {

@@ -151,7 +151,18 @@ pub fn backup(ctx: &mut Ctx) -> Res {
     }
     let name = format!("rail-across-{}.sqlite", &ctx.iso()[..10]);
     let path = dir.join(format!("{}-{name}", crate::util::uuid()));
-    crate::db::backup(&ctx.db, &path.to_string_lossy())?;
+    let target = path.to_string_lossy().into_owned();
+    // The download is the admin's backup away from the machine: the copy is made on a connection of its own, read
+    // only, with the server's one let go — a big database's copy no longer holds up every other request (in WAL
+    // mode the reader sees one state throughout, whatever is written meanwhile).
+    match ctx.db.path().filter(|p| !p.is_empty()).map(str::to_string) {
+        Some(file) => ctx.db.without(|| -> rusqlite::Result<()> {
+            let reader = rusqlite::Connection::open_with_flags(&file, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            reader.busy_timeout(std::time::Duration::from_millis(5000))?;
+            crate::db::backup(&reader, &target)
+        })?,
+        None => crate::db::backup(&ctx.db, &target)?,
+    }
     let size = std::fs::metadata(&path)?.len();
     Ok(Resp {
         status: 200,

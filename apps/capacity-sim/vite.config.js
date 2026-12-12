@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // The Kapazitäts-Sim lies beside the suite's start page, under /capacity/
-// (deploy/lib.sh, MODULE_APPS); its files are named relative to the page —
+// (deploy/lib.sh, MODULES); its files are named relative to the page —
 // the simulation module among them (public/sim/, npm run sim). In development
 // /api goes to a local project server, as Caddy sends it in production.
 export default defineConfig({

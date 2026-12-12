@@ -41,7 +41,7 @@ load_config() {
   RA_LABEL=${RA_INSTANCE:+ [$RA_INSTANCE]}
   RA_REPO=${RA_REPO:-$here}
   # The site: the suite's start page (apps/home) at the root, each module's
-  # app under its path (MODULE_APPS) — one directory, one address, one sign-in.
+  # app under its paths (MODULES) — one directory, one address, one sign-in.
   RA_SITE_DIR=${RA_SITE_DIR:-$RA_REPO/dist}
   RA_USER=${RA_USER:-rail-across$sfx}
   RA_DATA=${RA_DATA:-/var/lib/rail-across$sfx}
@@ -97,10 +97,58 @@ server_cli() {
   (cd "$RA_REPO" && RA_SERVER_DB="$RA_DB" as_user "$RA_SERVER_BIN" "$@")
 }
 
-# The modules' apps, each built into its path of the site: "<app directory under apps/>:<path>".
-# shellcheck disable=SC2034  # used by deploy.sh
+# The parts of the suite deploy.sh puts on an instance, each on its own
+# (deploy.sh --module <name>,…; without it all of them): the start page, the
+# modules' apps and the project server. An app is built into its paths of the
+# site from the state the checkout has then, and keeps that state until it is
+# deployed again — the other parts stay as they were.
+#   "<name>:<app directory under apps/>:<paths of the site, . the root>:<what its build needs>"
+# Needs: data (the NTv2 grids), pointcloud (its import module), sim, crossover
+# and optimizer (the Rust modules beside the page), local (the local version's
+# server). Every app gets the core's module.
 # The Layout-Tool's app serves the Civil-Tool too (decision 0008): one build, two paths.
-MODULE_APPS=(layout-tool:layout layout-tool:civil signalling-tool:signalling catenary-tool:catenary noise-tool:noise simulation-tool:simulation vehicle-editor:vehicles timetable-editor:timetable capacity-sim:capacity construction-sim:construction)
+# shellcheck disable=SC2034,SC2054  # used by deploy.sh; the commas are the entries' own
+MODULES=(
+  home:home:.:local
+  layout:layout-tool:layout,civil:data,pointcloud,sim,crossover,optimizer
+  signalling:signalling-tool:signalling:
+  catenary:catenary-tool:catenary:
+  noise:noise-tool:noise:sim
+  simulation:simulation-tool:simulation:
+  vehicles:vehicle-editor:vehicles:
+  timetable:timetable-editor:timetable:sim
+  capacity:capacity-sim:capacity:sim
+  construction:construction-sim:construction:sim
+)
+# The project server: its binary, the units, the Caddy site and the restart.
+SERVER_MODULE=server
+# What the project server is built from: a module built from a state that
+# differs from the running server's here may ask it for what it does not know.
+# shellcheck disable=SC2034  # used by deploy.sh
+SERVER_PATHS=(crates/server server/migrations)
+
+module_field() { echo "$1" | cut -d: -f"$2"; } # module_field <entry> <1–4>
+module_names() { local m; for m in "${MODULES[@]}"; do echo "${m%%:*}"; done; echo "$SERVER_MODULE"; }
+
+# module_state <name> <key>: what the last deploy of the module wrote (commit, ref, core, date).
+module_state() { sed -n "s/^$2=//p" "$RA_STATE/modules/$1" 2>/dev/null; }
+# resolve_module <name>: the module's name, given as it or as its app's directory (timetable-editor).
+resolve_module() {
+  local m
+  [ "$1" != "$SERVER_MODULE" ] || { echo "$1"; return 0; }
+  for m in "${MODULES[@]}"; do
+    case "$1" in "$(module_field "$m" 1)"|"$(module_field "$m" 2)") module_field "$m" 1; return 0 ;; esac
+  done
+  return 1
+}
+# set_module_state <name> <commit> <ref> <core> [<date>]. core: the core module's
+# hash the app was built with, "none" (built without one) or "plain" (built
+# before the modules were deployed one by one, with the unhashed name).
+set_module_state() {
+  mkdir -p "$RA_STATE/modules"
+  printf 'commit=%s\nref=%s\ncore=%s\ndate=%s\n' "$2" "$3" "$4" "${5:-$(date '+%F %T')}" > "$RA_STATE/modules/$1.tmp"
+  mv "$RA_STATE/modules/$1.tmp" "$RA_STATE/modules/$1"
+}
 
 # The units of this instance, as installed (template rail-across-<x> → $RA_UNIT_PREFIX<x>).
 # shellcheck disable=SC2034  # used by setup.sh

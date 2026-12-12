@@ -124,4 +124,4 @@ the whole project with its signalling: the tool hands those addresses on to it. 
 ## Run
 
 `npm run dev` here (the project server on 127.0.0.1:8787, `/api` proxied), `npm test`, `npm run lint`,
-`npm run build`. In the suite it lies under `/signalling/` (`deploy/lib.sh`, `MODULE_APPS`).
+`npm run build`. In the suite it lies under `/signalling/` (`deploy/lib.sh`, `MODULES`).

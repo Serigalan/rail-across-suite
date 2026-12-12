@@ -1,4 +1,4 @@
-# 0003 — One suite on one server, signing in first, modules named by their task, one build
+# 0003 — One suite on one server, signing in first, modules named by their task, one build, each part deployed on its own
 
 Status: **accepted**
 
@@ -40,6 +40,15 @@ Status: **accepted**
 7. **The plan carries the suite's mark.** The compact title block is headed by the Rail-Across mark and
    "Rail-Across-Suite" (`packages/plan`, `planTitleBlock.js`), unless the project gives a logo and name of its
    own (decision 0031).
+8. **Each part of the suite is deployed on its own** — the start page, every module's app, the project server
+   (`deploy/deploy.sh --module <name>`, the parts in `MODULES` of `deploy/lib.sh`; without it all of them). An app
+   is built from the state the checkout has then and keeps it until it is deployed again; the others stay as they
+   are, and only the project server's deploy restarts the services. Each part's state is kept on the server
+   (`deploy.sh --status`) and beside its page (`version.json`). The core's module, which every page loads from the
+   site's root, is named by its content (`rail_across_core-<hash>.wasm`, the hash baked into the page as it is
+   built): an app built from an earlier state keeps the module it was built with, apps of the same state share one
+   file, and a module no app names any more is removed. Production takes a part only from a released tag
+   (`--ref prod-…`), as it takes the whole suite.
 
 ## Why
 
@@ -50,6 +59,9 @@ Status: **accepted**
 - **A module is a part, not a product.** The names say what each part does inside the suite.
 - **One build.** Two builds kept every part of the app split in two and a second store beside the working copies;
   the desktop app does what the local build did, with the server's checks and jobs.
+- **A part updated without the others.** A fix to one module reaches its users without rebuilding, retesting
+  and restarting the rest; a module that is not ready yet stays where it was while another goes ahead. An app is
+  files: replacing them interrupts no one's session.
 
 ## What it costs
 
@@ -59,3 +71,9 @@ Status: **accepted**
 - Working together and the large data (point clouds, the terrain, the MDB import) need the server or the desktop
   app; the local version in the browser has them greyed out (0028), point clouds up to 100 million points
   excepted, which this browser prepares and keeps as its server (0030).
+- Parts of different states run side by side against one project server: the server keeps answering what an
+  earlier app asks, and a new app's request comes only once the server that answers it is deployed.
+  `deploy.sh` warns where an app and the running server were built from states whose server differs
+  (`SERVER_PATHS` in `lib.sh`): then both go together. Data a newer app writes is read by an older one only as far
+  as the format allows (0006).
+- A browser that opens apps of different states loads the core's module once for each state (some 7 MB each).

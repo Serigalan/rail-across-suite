@@ -49,8 +49,16 @@ export function useNativeModule(module) {
  * folder down (`/layout/`, `/local/layout/`), the root one up from there; a
  * module's own dev server, at its root, serves its copy where `..` also leads.
  * `base`: the page's address (document.baseURI).
+ *
+ * The deploy names the module by its content (VITE_RA_CORE, the first 16 hex
+ * digits of its SHA-256) when it builds a page: each module of the suite is
+ * deployed on its own (deploy.sh --module), and one built from an earlier
+ * state keeps the core it was built with, beside a newer one's; modules of the
+ * same state share the file. Without the name (a dev server) the plain one.
  */
-export const coreModuleUrl = (base) => new URL('../core-module/rail_across_core.wasm', base).href
+const CORE_HASH = import.meta.env?.VITE_RA_CORE
+export const coreModuleUrl = (base) =>
+  new URL(`../core-module/rail_across_core${CORE_HASH ? `-${CORE_HASH}` : ''}.wasm`, base).href
 
 /**
  * Load the module from a URL, a Response, bytes or a compiled module — what a

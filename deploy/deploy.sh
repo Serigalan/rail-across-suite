@@ -8,6 +8,10 @@
 #   sudo deploy/deploy.sh --pull             git pull --ff-only first (RA_TRACK=main)
 #   sudo deploy/deploy.sh --ref prod-…       check out that tag first (RA_TRACK=tags);
 #                                            refused unless CI was green for it (--force)
+#   sudo deploy/deploy.sh --module timetable only these parts, the others stay as they
+#                                            are (names: deploy.sh --status; comma-separated
+#                                            or repeated; with --pull or --ref as above)
+#   sudo deploy/deploy.sh --status           which state each part runs
 #   sudo deploy/deploy.sh --check-only       only the health check
 #   … --config <file>                        another instance (see setup.sh)
 #   (--no-restart is setup.sh's, before the units exist)
@@ -17,10 +21,13 @@ set -euo pipefail
 
 args=("$@")
 parse_common "$@"
-pull=0 restart=1 build=1 ref='' force=0
+pull=0 restart=1 build=1 ref='' force=0 status=0 picked=()
 set -- "${REST[@]+"${REST[@]}"}"
 while [ $# -gt 0 ]; do
   case "$1" in
+    --module|--modules) [ $# -ge 2 ] || die "--module needs a name"; picked+=("$2"); shift ;;
+    --module=*|--modules=*) picked+=("${1#*=}") ;;
+    --status) status=1 ;;
     --pull) pull=1 ;;
     --ref) [ $# -ge 2 ] || die "--ref needs a tag"; ref=$2; shift ;;
     --ref=*) ref=${1#--ref=} ;;
@@ -34,6 +41,64 @@ done
 
 load_config
 cd "$RA_REPO"
+
+# The state of a deploy from before the parts were deployed one by one: one
+# commit for all of them, the apps' core module under its plain name.
+if [ ! -d "$RA_STATE/modules" ] && [ -f "$RA_STATE/commit" ]; then
+  for n in $(module_names); do
+    set_module_state "$n" "$(cat "$RA_STATE/commit")" "$(cat "$RA_STATE/ref" 2>/dev/null)" plain \
+      "$(date -r "$RA_STATE/commit" '+%F %T')"
+  done
+  rm -f "$RA_STATE/commit" "$RA_STATE/ref"
+fi
+
+if [ "$status" = 1 ]; then
+  printf '%-14s %-9s %-24s %s\n' part commit ref deployed
+  for n in $(module_names); do
+    c=$(module_state "$n" commit)
+    printf '%-14s %-9s %-24s %s\n' "$n" "${c:0:7}" "$(module_state "$n" ref)" "$(module_state "$n" date)"
+  done
+  exit 0
+fi
+
+# Which parts: the ones named, else all of them.
+declare -A want=()
+if [ ${#picked[@]} -eq 0 ]; then
+  for n in $(module_names); do want[$n]=1; done
+else
+  for p in "${picked[@]}"; do
+    for n in ${p//,/ }; do
+      name=$(resolve_module "$n") || die "no part $n — one of: $(module_names | tr '\n' ' ')"
+      want[$name]=1
+    done
+  done
+fi
+wants() { [ -n "${want[$1]:-}" ]; }
+# needs <what>: true when an app to be built needs it (MODULES in lib.sh).
+needs() {
+  local m
+  for m in "${MODULES[@]}"; do
+    wants "$(module_field "$m" 1)" || continue
+    case ",$(module_field "$m" 4)," in *",$1,"*) return 0 ;; esac
+  done
+  return 1
+}
+apps=()
+for m in "${MODULES[@]}"; do ! wants "$(module_field "$m" 1)" || apps+=("$m"); done
+# Only the project server's deploy restarts the services: an app is files.
+wants "$SERVER_MODULE" || restart=0
+
+# drift <part> <its commit>: a warning when the app was built from a state whose
+# project server differs from the one running (SERVER_PATHS in lib.sh).
+drift() {
+  local server
+  server=$(module_state "$SERVER_MODULE" commit)
+  [ -n "$server" ] && [ -n "$2" ] && [ "$2" != "$server" ] || return 0
+  git cat-file -e "$server^{commit}" 2>/dev/null && git cat-file -e "$2^{commit}" 2>/dev/null || return 0
+  git diff --quiet "$server" "$2" -- "${SERVER_PATHS[@]}" && return 0
+  echo "WARNING: $1 is built from ${2:0:7}, the project server from ${server:0:7}, and the server changed" \
+    "between them — deploy both: --module $1,$SERVER_MODULE" >&2
+}
 
 health() {
   local name=$1 url=$2
@@ -93,111 +158,152 @@ if [ "$build" = 1 ]; then
     mark_done npm package-lock.json
   fi
 
-  step "Data (NTv2 grids, by version and SHA-256)"
-  (cd apps/layout-tool && node tools/data.mjs)
-
-  step "Point cloud module (crates/pointcloud-wasm)"
-  # The point cloud import in Rust (decision 0005), which the Layout-Tool's
-  # import worker bundles: the build needs it.
-  node packages/pointcloud/scripts/wasm.mjs || die "the point cloud module did not build"
-
-  step "Core module (crates/)"
-  # The core's Rust crates as one WebAssembly module (decision 0005): beside
-  # the start page, at the site's root, where every page of the suite loads it
-  # from before it renders (coreModuleUrl) — one file for the browser to keep,
-  # not one per module —, and in packages/core/wasm/ for the project server.
-  # Without it the suite deploys all the same, and the core runs on its JavaScript.
-  if ! node packages/core/scripts/wasm.mjs apps/home/public/core-module; then
-    echo "WARNING: no core module — the suite runs the core's JavaScript" >&2
+  if needs data; then
+    step "Data (NTv2 grids, by version and SHA-256)"
+    (cd apps/layout-tool && node tools/data.mjs)
   fi
 
-  step "Local version's server (crates/server-wasm)"
-  # The project server's router as a WebAssembly module (decision 0028), beside
-  # the start page, for the local version's service worker. SQLite is compiled
-  # with it: clang is needed (setup.sh installs it). Without it the suite
-  # deploys all the same, and the front page's local version cannot start.
-  if ! node apps/home/scripts/local-server.mjs; then
-    echo "WARNING: no server module for the local version — install clang (apt-get install clang)" >&2
+  if needs pointcloud; then
+    step "Point cloud module (crates/pointcloud-wasm)"
+    # The point cloud import in Rust (decision 0005), which the Layout-Tool's
+    # import worker bundles: the build needs it.
+    node packages/pointcloud/scripts/wasm.mjs || die "the point cloud module did not build"
   fi
 
-  step "Simulation module (sim/)"
-  # OSRD's simulation core in Rust: built to WebAssembly with cargo (once) and
-  # put beside the page of the app that runs trains — the Fahrplan-Editor, which
-  # computes a single train's running time too — and of the Kapazitäts-Sim.
-  # Without it the suite deploys all the same, and the tool says the module is missing.
-  if ! (cd apps/timetable-editor && node ../../packages/running-times/scripts/sim.mjs); then
-    echo "WARNING: no simulation module — the Fahrplan-Editor cannot compute running times" >&2
-  fi
-  # The Kapazitäts-Sim runs the timetable's trains as the Fahrplan-Editor does.
-  if ! (cd apps/capacity-sim && node ../../packages/running-times/scripts/sim.mjs); then
-    echo "WARNING: no simulation module — the Kapazitäts-Sim cannot run trains" >&2
-  fi
-  # The Baubetriebs-Sim runs them in a construction scenario (decision 0014).
-  if ! (cd apps/construction-sim && node ../../packages/running-times/scripts/sim.mjs); then
-    echo "WARNING: no simulation module — the Baubetriebs-Sim cannot run trains" >&2
-  fi
-  # The Layout-Tool reads the physical figures with the trains' runs (decision 0015).
-  if ! (cd apps/layout-tool && node ../../packages/running-times/scripts/sim.mjs); then
-    echo "WARNING: no simulation module — the physical figures take the design speeds" >&2
-  fi
-  # The Noise-Study-Tool runs the trains of each direction to their speeds (decision 0016).
-  if ! (cd apps/noise-tool && node ../../packages/running-times/scripts/sim.mjs); then
-    echo "WARNING: no simulation module — the noise study takes the design speeds" >&2
-  fi
-
-  step "Crossover module (crossover/)"
-  # The search of the Layout-Tool's extended switch connection in Rust, built
-  # to WebAssembly with cargo and put beside its page. Without it the suite
-  # deploys all the same, and the dialog says the module is missing.
-  if ! (cd apps/layout-tool && node tools/crossover.mjs); then
-    echo "WARNING: no crossover module — the extended switch connection cannot search" >&2
-  fi
-
-  step "Optimizer module (optimizer/)"
-  # The Layout-Tool's track optimizer in Rust (decision 0005): splicing,
-  # reconnecting, optimizing, the alignment fit — built to WebAssembly and put
-  # beside its page. Without it those dialogs say the module is missing.
-  if ! (cd apps/layout-tool && node tools/optimizer.mjs); then
-    echo "WARNING: no optimizer module — splicing and optimizing cannot compute" >&2
-  fi
-
-  step "Project server (crates/server)"
-  # The project server in Rust (decision 0005): the service, the cloud jobs
-  # and the command line, one binary, run by the service user.
-  "$RA_CARGO" build --release -p rail-across-server || die "the project server did not build"
-  as_user test -x "$RA_SERVER_BIN" || die "$RA_USER cannot run $RA_SERVER_BIN — make the checkout readable (chmod -R a+rX)"
-
-  step "Build"
-  # Built beside the site directory and then synced into it: the directory
-  # itself stays (a Caddy in a container may have it bind-mounted), and the
-  # site is never half empty while vite writes. The start page at the root,
-  # each module's app under its path, left alone by the start page's sync.
-  out=$(mktemp -d "$RA_REPO/.tmp-build-XXXX")
-  trap 'rm -rf "$out"' EXIT
-  excludes=()
-  declare -A built=()
-  for m in "${MODULE_APPS[@]}"; do
-    app=${m%%:*} path=${m#*:}
-    if [ -n "${built[$app]:-}" ]; then
-      # An app that serves a second tool (the Layout-Tool's as the Civil-Tool) is built once.
-      rsync -a --delete "$out/${built[$app]}/" "$out/$path/"
+  core=none
+  if [ ${#apps[@]} -gt 0 ]; then
+    step "Core module (crates/)"
+    # The core's Rust crates as one WebAssembly module (decision 0005), at the
+    # site's root, where every page of the suite loads it from before it
+    # renders (coreModuleUrl) — one file for the browser to keep, not one per
+    # module —, and in packages/core/wasm/ for Node. Named by its content
+    # (VITE_RA_CORE): an app built from an earlier state keeps the module it
+    # was built with, beside a newer one's. Without it the suite deploys all
+    # the same, and the apps built now run the core's JavaScript.
+    if node packages/core/scripts/wasm.mjs apps/home/public/core-module; then
+      core=$(sha256sum packages/core/wasm/rail_across_core.wasm | cut -c1-16)
     else
-      (cd "apps/$app" && npx vite build --outDir "$out/$path" --emptyOutDir)
-      # A copy of the core's module its public/ still has (a dev server's): the page loads the root's.
-      rm -rf "$out/$path/core-module"
-      built[$app]=$path
+      echo "WARNING: no core module — the apps built now run the core's JavaScript" >&2
     fi
-    mkdir -p "$RA_SITE_DIR/$path"
-    rsync -a --delete "$out/$path/" "$RA_SITE_DIR/$path/"
-    excludes+=(--exclude "/$path")
-  done
-  step "Build of the start page (apps/home)"
-  (cd apps/home && npx vite build --outDir "$out/home" --emptyOutDir)
-  rsync -a --delete "${excludes[@]}" "$out/home/" "$RA_SITE_DIR/"
-  chmod -R a+rX "$RA_SITE_DIR"
-  mkdir -p "$RA_STATE"
-  git rev-parse HEAD > "$RA_STATE/commit"
-  echo "${ref:-$(git rev-parse --abbrev-ref HEAD)}" > "$RA_STATE/ref"
+  fi
+
+  if needs local; then
+    step "Local version's server (crates/server-wasm)"
+    # The project server's router as a WebAssembly module (decision 0028), beside
+    # the start page, for the local version's service worker. SQLite is compiled
+    # with it: clang is needed (setup.sh installs it). Without it the suite
+    # deploys all the same, and the front page's local version cannot start.
+    if ! node apps/home/scripts/local-server.mjs; then
+      echo "WARNING: no server module for the local version — install clang (apt-get install clang)" >&2
+    fi
+  fi
+
+  if needs sim; then
+    step "Simulation module (sim/)"
+    # OSRD's simulation core in Rust: built to WebAssembly with cargo (once) and
+    # put beside the page of each app that runs trains — the Fahrplan-Editor, the
+    # Kapazitäts-Sim, the Baubetriebs-Sim (decision 0014), the Layout-Tool's
+    # physical figures (decision 0015), the Noise-Study-Tool (decision 0016).
+    # Without it the suite deploys all the same, and the app says it is missing.
+    for m in "${apps[@]}"; do
+      case ",$(module_field "$m" 4)," in *,sim,*) ;; *) continue ;; esac
+      app=$(module_field "$m" 2)
+      if ! (cd "apps/$app" && node ../../packages/running-times/scripts/sim.mjs); then
+        echo "WARNING: no simulation module — apps/$app cannot run trains" >&2
+      fi
+    done
+  fi
+
+  if needs crossover; then
+    step "Crossover module (crossover/)"
+    # The search of the Layout-Tool's extended switch connection in Rust, built
+    # to WebAssembly with cargo and put beside its page. Without it the suite
+    # deploys all the same, and the dialog says the module is missing.
+    if ! (cd apps/layout-tool && node tools/crossover.mjs); then
+      echo "WARNING: no crossover module — the extended switch connection cannot search" >&2
+    fi
+  fi
+
+  if needs optimizer; then
+    step "Optimizer module (optimizer/)"
+    # The Layout-Tool's track optimizer in Rust (decision 0005): splicing,
+    # reconnecting, optimizing, the alignment fit — built to WebAssembly and put
+    # beside its page. Without it those dialogs say the module is missing.
+    if ! (cd apps/layout-tool && node tools/optimizer.mjs); then
+      echo "WARNING: no optimizer module — splicing and optimizing cannot compute" >&2
+    fi
+  fi
+
+  if wants "$SERVER_MODULE"; then
+    step "Project server (crates/server)"
+    # The project server in Rust (decision 0005): the service, the cloud jobs
+    # and the command line, one binary, run by the service user.
+    "$RA_CARGO" build --release -p rail-across-server || die "the project server did not build"
+    as_user test -x "$RA_SERVER_BIN" || die "$RA_USER cannot run $RA_SERVER_BIN — make the checkout readable (chmod -R a+rX)"
+  fi
+
+  commit=$(git rev-parse HEAD)
+  deployed=${ref:-$(git rev-parse --abbrev-ref HEAD)}
+  if [ ${#apps[@]} -gt 0 ]; then
+    # Every app built beside the site directory first, and only then synced
+    # into it: an app that does not build leaves the site as it was, the
+    # directory itself stays (a Caddy in a container may have it
+    # bind-mounted), and the site is never half empty while vite writes.
+    out=$(mktemp -d "$RA_REPO/.tmp-build-XXXX")
+    trap 'rm -rf "${out:?}"' EXIT
+    for m in "${apps[@]}"; do
+      name=$(module_field "$m" 1) app=$(module_field "$m" 2)
+      step "Build: $name (apps/$app)"
+      (cd "apps/$app" && VITE_RA_CORE=$core npx vite build --outDir "$out/$name" --emptyOutDir)
+      # A copy of the core's module its public/ still has (a dev server's): the page loads the root's.
+      rm -rf "${out:?}/${name:?}/core-module"
+      printf '{"module":"%s","commit":"%s","ref":"%s","core":"%s","built":"%s"}\n' \
+        "$name" "$commit" "$deployed" "$core" "$(date -u +%FT%TZ)" > "$out/$name/version.json"
+    done
+
+    step "Into the site"
+    # The core's module first, under its name, so that no page asks for one
+    # that is not there yet.
+    if [ "$core" != none ]; then
+      install -D -m 0644 packages/core/wasm/rail_across_core.wasm "$RA_SITE_DIR/core-module/rail_across_core-$core.wasm"
+    fi
+    # The start page at the root leaves the apps' paths and the core's modules alone.
+    keep=(--exclude /core-module)
+    for m in "${MODULES[@]}"; do
+      for p in $(module_field "$m" 3 | tr , ' '); do [ "$p" = . ] || keep+=(--exclude "/$p"); done
+    done
+    for m in "${apps[@]}"; do
+      name=$(module_field "$m" 1)
+      for p in $(module_field "$m" 3 | tr , ' '); do
+        if [ "$p" = . ]; then
+          rsync -a --delete "${keep[@]}" "$out/$name/" "$RA_SITE_DIR/"
+        else
+          mkdir -p "$RA_SITE_DIR/$p"
+          rsync -a --delete "$out/$name/" "$RA_SITE_DIR/$p/"
+        fi
+      done
+      set_module_state "$name" "$commit" "$deployed" "$core"
+      echo "$name: ${commit:0:7} ($deployed)"
+    done
+    # The core's modules no app names any more.
+    declare -A named=()
+    for m in "${MODULES[@]}"; do
+      c=$(module_state "$(module_field "$m" 1)" core)
+      case "$c" in
+        plain) named[rail_across_core.wasm]=1 ;;
+        none|'') ;;
+        *) named[rail_across_core-$c.wasm]=1 ;;
+      esac
+    done
+    for f in "$RA_SITE_DIR"/core-module/*.wasm; do
+      [ -e "$f" ] || continue
+      [ -n "${named[$(basename "$f")]:-}" ] || { rm -f "$f"; echo "core module $(basename "$f") removed"; }
+    done
+    chmod -R a+rX "$RA_SITE_DIR"
+  fi
+  if wants "$SERVER_MODULE"; then
+    set_module_state "$SERVER_MODULE" "$commit" "$deployed" ''
+  fi
 fi
 
 mapfile -t services < <(service_units)
@@ -280,4 +386,11 @@ fi
 if [ "$build" = 0 ] || [ "$restart" = 1 ]; then
   step "Health"
   health "project server" "http://$RA_BIND:$RA_SERVER_PORT/api/health"
+fi
+
+if [ "$build" = 1 ]; then
+  for n in $(module_names); do
+    [ "$n" != "$SERVER_MODULE" ] || continue
+    if wants "$SERVER_MODULE" || wants "$n"; then drift "$n" "$(module_state "$n" commit)"; fi
+  done
 fi

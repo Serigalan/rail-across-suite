@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build the suite's site for the desktop app: the start page at the root of
 // crates/desktop/site, each module's app under its path — the layout
-// deploy/deploy.sh builds into RA_SITE_DIR (MODULE_APPS in deploy/lib.sh) —
+// deploy/deploy.sh builds into RA_SITE_DIR (MODULES in deploy/lib.sh) —
 // with the core's WebAssembly module and the modules' Rust modules beside
 // their pages. The app serves it from its own process (src/main.rs).
 //
@@ -18,7 +18,7 @@ const REPO = resolve(CRATE, '../..')
 const SITE = join(CRATE, 'site')
 const VITE = join(REPO, 'node_modules/vite/bin/vite.js')
 
-// "<app directory under apps/>:<path in the site>" — as deploy/lib.sh MODULE_APPS.
+// "<app directory under apps/>:<path in the site>" — as deploy/lib.sh MODULES.
 const MODULE_APPS = [
   ['layout-tool', 'layout'], ['signalling-tool', 'signalling'], ['simulation-tool', 'simulation'],
   ['vehicle-editor', 'vehicles'], ['timetable-editor', 'timetable'], ['noise-tool', 'noise'],

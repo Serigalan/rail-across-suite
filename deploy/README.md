@@ -9,7 +9,7 @@ paar Skripte und die Vorlagen für systemd und Caddy. Dienste: `rail-across-serv
 |---|---|
 | `rail-across.env.example` | Konfiguration, kommt nach `/etc/rail-across/rail-across.env` |
 | `setup.sh` | einmalige Einrichtung (darf wiederholt werden) |
-| `deploy.sh` | nach jedem Update: Abhängigkeiten, Build, Sicherung der DB, Neustart, Health-Check |
+| `deploy.sh` | nach jedem Update: Abhängigkeiten, Build, Sicherung der DB, Neustart, Health-Check — alles oder einzelne Teile (`--module`) |
 | `release.sh` | gibt einen Stand für die Produktion frei: Tag `prod-JJJJ-MM-TT`, nur bei grüner CI |
 | `monitor.sh` | Überwachung aller Instanzen der Maschine (Timer `rail-across-monitor.timer`) |
 | `templates/` | systemd-Units, Caddy-Site; `@RA_…@` wird aus der Konfiguration gefüllt |
@@ -89,12 +89,56 @@ cd /opt/rail-across-suite && deploy/deploy.sh --pull
 ```
 
 Hat `--pull` etwas geholt, startet sich `deploy.sh` mit den geholten Skripten neu: `lib.sh` und die Vorlagen
-können Einstellungen nennen, die die schon gelesenen nicht kennen. Installiert die npm-Abhängigkeiten nur, wenn sich `package-lock.json` geändert hat, baut die Rust-Module, baut die Site neben
-`dist/` und gleicht sie dann hinein ab (die Seite ist während des Builds nie leer): je Modul seine App unter
-seinem Pfad (`MODULE_APPS` in `lib.sh`), dann die Startseite an die Wurzel. Danach eine Kopie der Datenbank
-(`backups/rail-across-JJJJ-MM-TT-predeploy-HHMMSS.sqlite`), Neustart der Dienste, Prüfung von `/api/health` und
-`/health`. Nur prüfen: `deploy/deploy.sh --check-only`. Welcher Stand läuft: `$RA_DATA/.deploy-state/ref` und
-`commit`.
+können Einstellungen nennen, die die schon gelesenen nicht kennen. Installiert die npm-Abhängigkeiten nur, wenn
+sich `package-lock.json` geändert hat, baut die Rust-Module, baut jede App neben `dist/` und gleicht sie erst dann
+hinein ab, wenn alle gebaut sind (die Seite ist während des Builds nie leer, und eine App, die nicht baut, lässt
+die Seite, wie sie war): je Modul seine App unter seinem Pfad (`MODULES` in `lib.sh`), die Startseite an die
+Wurzel. Danach eine Kopie der Datenbank (`backups/rail-across-JJJJ-MM-TT-predeploy-HHMMSS.sqlite`), Neustart der
+Dienste, Prüfung von `/api/health` und `/health`. Nur prüfen: `deploy/deploy.sh --check-only`.
+
+### Einzelne Teile
+
+Jeder Teil der Suite lässt sich für sich deployen ([Entscheidung 0003](../docs/decisions/0003-one-suite-one-server.md),
+Punkt 8); die anderen bleiben, wie sie sind:
+
+```bash
+deploy/deploy.sh --pull --module timetable             # nur die Fahrplan-Sim (Test)
+deploy/deploy.sh --pull --module timetable,capacity    # mehrere, auch --module … --module …
+deploy/deploy.sh --ref prod-JJJJ-MM-TT --module layout # Produktion: ein Teil aus einem freigegebenen Tag
+deploy/deploy.sh --status                              # welcher Teil welchen Stand hat
+```
+
+| Teil | App | Pfad |
+|---|---|---|
+| `home` | `apps/home` | `/` (Startseite, Anmeldung, öffentliche Startseite, lokale Version) |
+| `layout` | `apps/layout-tool` | `/layout/`, `/civil/` |
+| `signalling` | `apps/signalling-tool` | `/signalling/` |
+| `catenary` | `apps/catenary-tool` | `/catenary/` |
+| `noise` | `apps/noise-tool` | `/noise/` |
+| `simulation` | `apps/simulation-tool` | `/simulation/` |
+| `vehicles` | `apps/vehicle-editor` | `/vehicles/` |
+| `timetable` | `apps/timetable-editor` | `/timetable/` |
+| `capacity` | `apps/capacity-sim` | `/capacity/` |
+| `construction` | `apps/construction-sim` | `/construction/` |
+| `server` | `crates/server` | `/api/` — Projektserver, systemd-Units, Caddy-Site |
+
+Statt des Namens geht auch das Verzeichnis der App (`timetable-editor`). Gebaut wird nur, was die genannten Teile
+brauchen (die Simulation nur neben deren Seiten, Gitter, Punktwolken-, Weichen- und Optimierer-Modul nur für das
+Layout-Tool). Eine App ist nur Dateien: ohne `server` wird nichts neu gestartet und keine Sitzung unterbrochen.
+Der Checkout steht danach auf dem neuen Stand; die anderen Teile laufen weiter mit dem, aus dem sie gebaut wurden,
+bis sie selbst deployt werden — auch der Projektserver, dessen Programm nur `--module server` (oder ein Deploy
+ohne `--module`) neu baut.
+
+Den Stand jedes Teils hält `$RA_DATA/.deploy-state/modules/<Teil>` fest (Commit, Ref, Core-Modul, Zeit), jede App
+auch neben ihrer Seite in `version.json`. Das Core-Modul, das jede Seite von der Wurzel lädt, liegt unter seinem
+Inhalt: `core-module/rail_across_core-<SHA-256, 16 Zeichen>.wasm`, der Name steht beim Build in der Seite
+(`VITE_RA_CORE`). Eine App aus einem älteren Stand behält so ihr Modul neben dem einer neueren; was keine App mehr
+nennt, löscht der nächste Deploy.
+
+**Verträglichkeit.** Alle Apps sprechen mit dem einen Projektserver. Er muss beantworten, was eine ältere App
+fragt; eine App, die Neues vom Server braucht, geht mit ihm zusammen (`--module timetable,server`). `deploy.sh`
+warnt, wenn eine App und der laufende Server aus Ständen gebaut sind, zwischen denen sich der Server
+(`crates/server`, `server/migrations`) geändert hat.
 
 Nach einer Änderung an der Konfiguration oder an `templates/`: `setup.sh` erneut ausführen.
 
@@ -114,9 +158,9 @@ oder dieselben Ports benutzt. Liegt der Checkout unter einem geschlossenen Verze
 **Release-Weg.** Eine Instanz mit `RA_TRACK=main` (Test) zieht mit `--pull` jeden Stand des ausgecheckten
 Zweigs. Eine mit `RA_TRACK=tags` (Produktion) nimmt nur Tags `prod-…`: `deploy/release.sh` legt den nächsten
 freien Tag `prod-JJJJ-MM-TT` an und pusht ihn, nur wenn die CI für den Commit grün ist; auf der Produktion dann
-`deploy.sh --config … --ref prod-JJJJ-MM-TT`. Das Repository ist privat: Die Abfrage der CI braucht ein Token, das
+`deploy.sh --config … --ref prod-JJJJ-MM-TT` (alles) oder mit `--module …` nur einzelne Teile daraus. Das Repository ist privat: Die Abfrage der CI braucht ein Token, das
 die Actions lesen darf (GitHub, *Fine-grained token*, nur dieses Repository, *Actions: Read-only*), in
-`RA_GITHUB_TOKEN` oder in `/etc/rail-across/github-token` (nur für root lesbar). **Zurück**: `deploy.sh --config … --ref <voriger Tag>` —
+`RA_GITHUB_TOKEN` oder in `/etc/rail-across/github-token` (nur für root lesbar). **Zurück**: `deploy.sh --config … --ref <voriger Tag>` (auch nur für einen Teil, `--module …`) —
 Migrationen laufen nur vorwärts, hat der neue Stand das Schema geändert, vorher die Sicherung zurückspielen.
 
 ## Auf dieser Maschine
@@ -136,6 +180,8 @@ jeder Stand von `main` kommt zuerst auf die Entwicklung, `deploy/release.sh` gib
 | Site | `/opt/rail-across-suite/dist` | `/opt/rail-across-suite-dev/dist` |
 
 Update der Entwicklung: `cd /opt/rail-across-suite-dev && ./deploy/deploy.sh --config /etc/rail-across/rail-across-dev.env --pull`.
+Nur ein Teil, etwa die Fahrplan-Sim: auf der Entwicklung `… --pull --module timetable`, auf der Produktion
+`./deploy/deploy.sh --ref prod-JJJJ-MM-TT --module timetable`. Welcher Teil welchen Stand hat: `… --status`.
 
 **Caddy** ist der des Systems (`RA_CADDY=system`): `setup.sh` schreibt je Instanz eine Site nach
 `/etc/caddy/conf.d/` (`rail-across.caddy`, `rail-across-dev.caddy`), die `/etc/caddy/Caddyfile` importiert.

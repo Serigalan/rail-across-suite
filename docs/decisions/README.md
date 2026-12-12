@@ -16,7 +16,7 @@ A record has up to three parts beside its reasons:
 |---|---|
 | [0001](0001-one-repository-one-licence.md) | One repository, one licence (LGPL-3.0-only), only publicly viewable data, large data outside the history |
 | [0002](0002-project-name.md) | The project's name: Rail-Across-Suite |
-| [0003](0003-one-suite-one-server.md) | One suite on one server, signing in first, modules named by their task, one build |
+| [0003](0003-one-suite-one-server.md) | One suite on one server, signing in first, modules named by their task, one build, each part deployed on its own |
 | [0004](0004-ui-library.md) | One look for every module, as a library (`@rail-across/ui`) |
 | [0005](0005-rust-computes-javascript-shows.md) | What computes is Rust, what shows is JavaScript; the open project lives in the core's module |
 | [0006](0006-the-format-rail-across-1.0.md) | The format rail-across-1.0: one model, versions that count, a door that checks |

@@ -175,6 +175,25 @@ jobs:
         working-directory: .
       - run: npm test
 
+  # The plan export of every infrastructure tool: site plan, overviews, the title block, PDF and SVG.
+  plan:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: packages/plan
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        working-directory: .
+      # The core's Rust module (decision 0005), which the core's functions run on.
+      - run: rustup target add wasm32-unknown-unknown && node packages/core/scripts/wasm.mjs
+        working-directory: .
+      - run: npm test
+
   # The Signalling-Tool.
   signalling-tool:
     runs-on: ubuntu-24.04

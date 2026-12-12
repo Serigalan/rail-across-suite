@@ -172,14 +172,17 @@ pub fn matches(pattern: &str, path: &str) -> Option<HashMap<String, String>> {
     Some(out)
 }
 
+/// `%XX` as its byte, read byte by byte: a `%` before anything but two hex digits — a multi-byte character among
+/// them — stays as it is (a slice of the text there would cut the character and panic).
 pub fn percent_decode(s: &str) -> String {
+    let hex = |c: u8| (c as char).to_digit(16).map(|d| d as u8);
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
-        if b[i] == b'%' && i + 2 < b.len() {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                out.push(v);
+        if b[i] == b'%' {
+            if let (Some(h), Some(l)) = (b.get(i + 1).copied().and_then(hex), b.get(i + 2).copied().and_then(hex)) {
+                out.push(h << 4 | l);
                 i += 3;
                 continue;
             }
@@ -275,7 +278,20 @@ pub fn build_req(method: &str, url: &str, headers: HashMap<String, String>, remo
 
 #[cfg(test)]
 mod tests {
-    use super::client_ip;
+    use super::{client_ip, percent_decode};
+
+    #[test]
+    fn decodes_percent_escapes_without_cutting_a_character() {
+        assert_eq!(percent_decode("a%20b"), "a b");
+        assert_eq!(percent_decode("%C3%A9"), "é");
+        assert_eq!(percent_decode("%41"), "A");
+        assert_eq!(percent_decode("%4"), "%4");
+        assert_eq!(percent_decode("%"), "%");
+        assert_eq!(percent_decode("%zz"), "%zz");
+        // A hex digit, then a character of two bytes: neither panics nor loses the character.
+        assert_eq!(percent_decode("%aé"), "%aé");
+        assert_eq!(percent_decode("%é1"), "%é1");
+    }
 
     #[test]
     fn believes_forwarded_addresses_only_from_trusted_proxies() {

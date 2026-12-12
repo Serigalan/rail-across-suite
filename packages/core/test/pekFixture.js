@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { testdataFile } from './testdata.js'
 import { storedTrackCants } from '../src/geometry/clothoidUtils.js'
 import { withStationPoints } from '../src/document/stations.js'
 
@@ -19,7 +18,7 @@ import { withStationPoints } from '../src/document/stations.js'
  */
 const CANDIDATES = [
   process.env.OLT_PEK_FIXTURE,
-  join(homedir(), '.claude/projects/-root-open-layout-tool/memory/testdata/PEK_Halle_Koennern_Vorlage.json'),
+  testdataFile('PEK_Halle_Koennern_Vorlage.json'),
 ].filter(Boolean)
 
 const PATH = CANDIDATES.find(p => existsSync(p)) ?? null
@@ -92,7 +91,7 @@ export function loadPek() {
  */
 const EXISTING_PATH = [
   process.env.OLT_PEK_EXISTING_FIXTURE,
-  join(homedir(), '.claude/projects/-root-open-layout-tool/memory/testdata/PEK_Halle_Koennern_Bestand.json'),
+  testdataFile('PEK_Halle_Koennern_Bestand.json'),
 ].filter(Boolean).find(p => existsSync(p)) ?? null
 
 export const hasPekExisting = EXISTING_PATH !== null

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { TESTDATA } from '@rail-across/core/test/testdata.js'
 import { join } from 'node:path'
 import {
   axisHasHeights, axisOutline, axisRange, buildReferenceAxis, comparedLine, referenceAxisDefect, shiftValues,
@@ -107,7 +107,7 @@ describe('a reference axis with its design elements (decision 0023)', () => {
 })
 
 // The Verm.ESN files of line 5550 (left track, ~4 km), kept outside the repository.
-const DATA = join(homedir(), '.claude/projects/-root-open-layout-tool/memory/testdata')
+const DATA = TESTDATA
 const TRA = join(DATA, '5550L000_EA0_VR.TRA'), GRA = join(DATA, '5550L000_EA0_V00_VR.GRA')
 const buffer = (path) => { const b = readFileSync(path); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }
 

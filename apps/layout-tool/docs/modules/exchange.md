@@ -144,7 +144,7 @@ are offered for placement where both routes exist as axes.
 
 **Cant at both ends** (`fileCants.js`, decision 355). The files state the cant at the start and the end of
 every element, and it does not only change across a transition between a straight and an arc: the test axes
-(`memory/testdata/Test_Achsen`) ramp it in records of one radius at both ends (Verm.ESN lays them as type 2),
+(`Test_Achsen` of the data sets outside the repository, RA_TESTDATA) ramp it in records of one radius at both ends (Verm.ESN lays them as type 2),
 between two straights (a reverse ramp through 0), hold it across a change of radius, and cant a turnout's
 branch against its own curve. The import signs each value by the raised rail: by the element's curve, and
 where it has none (a straight, a ramp between two straights) by the cant it continues. A record of one

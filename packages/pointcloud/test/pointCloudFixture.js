@@ -1,6 +1,5 @@
 import { closeSync, existsSync, fstatSync, openSync, readSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { testdataFile } from '@rail-across/core/test/testdata.js'
 
 /**
  * The point cloud sample `5550R_00004000m.laz` (8.8 MB, 3 239 356 points,
@@ -11,7 +10,7 @@ import { join } from 'node:path'
  */
 const CANDIDATES = [
   process.env.OLT_LAZ_FIXTURE,
-  join(homedir(), '.claude/projects/-root-open-layout-tool/memory/testdata/5550R_00004000m.laz'),
+  testdataFile('5550R_00004000m.laz'),
 ].filter(Boolean)
 
 export const LAZ_PATH = CANDIDATES.find(p => existsSync(p)) ?? null

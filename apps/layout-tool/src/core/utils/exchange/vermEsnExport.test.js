@@ -1,7 +1,7 @@
 import { holdProject } from '@rail-across/core/project'
 import { describe, it, expect } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { TESTDATA } from '@rail-across/core/test/testdata.js'
 import { join } from 'node:path'
 import { unzipSync, strFromU8 } from 'fflate'
 import { parseRecords, buildElements, parseGradient } from './vermEsnImport'
@@ -233,10 +233,9 @@ describe('routes', () => {
   })
 })
 
-const TESTDATA = join(homedir(), '.claude/projects/-root-open-layout-tool/memory/testdata')
 const realFiles = ['5550L000_EA0_VR.TRA', '5550R000_EA0_VR.TRA'].map(f => join(TESTDATA, f)).filter(existsSync)
 
-describe.skipIf(!realFiles.length)('the Verm.ESN files of line 5550 (memory/testdata)', () => {
+describe.skipIf(!realFiles.length)('the Verm.ESN files of line 5550 (RA_TESTDATA)', () => {
   it.each(realFiles)('%s goes out as it came in', (path) => {
     const bytes = readFileSync(path)
     const source = parseRecords(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
@@ -269,7 +268,7 @@ describe.skipIf(!realFiles.length)('the Verm.ESN files of line 5550 (memory/test
 const cantFiles = ['55501R', '55501S', '55502L', '55502S', 'W12', 'W34']
   .map(f => join(TESTDATA, 'Test_Achsen', `${f}.TRA`)).filter(existsSync)
 
-describe.skipIf(!cantFiles.length)('the Verm.ESN test axes with cant ramps (memory/testdata/Test_Achsen)', () => {
+describe.skipIf(!cantFiles.length)('the Verm.ESN test axes with cant ramps (RA_TESTDATA/Test_Achsen)', () => {
   it.each(cantFiles)('%s keeps the cant at both ends of every element', (path) => {
     const bytes = readFileSync(path)
     const source = parseRecords(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))

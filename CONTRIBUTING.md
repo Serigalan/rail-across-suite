@@ -19,6 +19,13 @@ Thank you for helping build Rail-Across-Suite. This page says how a change gets 
 4. Open a pull request against `main`. The owners named in [`.github/CODEOWNERS`](.github/CODEOWNERS) are asked
    for a review; a change to `packages/`, `schemas/`, the data model or the decisions needs theirs.
 
+## Data sets outside the repository
+
+Some tests read real data sets the repository does not hold (the PEK planning data, the Verm.ESN files and point
+clouds of line 5550). They look for them in the directory `RA_TESTDATA` names, else in `~/.rail-across/testdata`,
+and are skipped where a file is not there — as in the CI. What the CI does test of a whole line, it tests on the
+desktop app's template `crates/desktop/templates/pek-halle-koennern.railacross.json`, which is in the repository.
+
 ## Rules for code
 
 - **Apps import packages, never each other.** What two apps need belongs in a package. Packages and the server

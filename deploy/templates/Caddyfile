@@ -29,6 +29,11 @@
 	@open path /sign-in /sign-in/* /welcome /welcome/* /assets/* /logo.svg /front/* /core-module/* /layout/assets/* /layout/share.html /layout/favicon.svg /layout/data/*.tif
 	handle @open {
 		root * @RA_SITE_ROOT@
+		# Its pages asked for again each time (an unchanged one answers 304):
+		# without a word on caching a browser keeps a page as long as it
+		# guesses, and one kept from before a deploy names files that are gone.
+		@open_page path *.html */ /sign-in /welcome
+		header @open_page Cache-Control no-cache
 		file_server
 	}
 

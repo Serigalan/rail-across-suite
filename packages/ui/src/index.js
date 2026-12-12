@@ -14,6 +14,7 @@ export { Tabs } from './Tabs.jsx'
 export { CommitButton, CommitFoot, commitActions, CONTROL_TEXTS, DiscardButton, leavePage, useLeaveDraft, useUnloadGuard, WorkingCopyBar } from './WorkingCopy.jsx'
 export { LANGUAGE_NAMES, LANGUAGES, keepLanguage, keptLanguage } from './language.js'
 export { inLocalVersion, OnlineOnly, onlineOnly, onlineOnlyText } from './LocalVersion.jsx'
+export { reloadOnStaleBuild } from './staleBuild.js'
 export {
   BackIcon, CheckIcon, CloseIcon, CommitIcon, DownloadIcon, FitIcon, HelpIcon, PlusIcon, RedoIcon, SaveIcon, SearchIcon,
   TrashIcon, UndoIcon, UploadIcon, WarningIcon,

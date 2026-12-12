@@ -3,6 +3,7 @@
 import './server/register'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { reloadOnStaleBuild } from '@rail-across/ui'
 // The suite's look first (its buttons), then the app's own styles over it.
 import '@rail-across/ui/ui.css'
 import '@rail-across/plan/plan.css'
@@ -13,6 +14,9 @@ import { initWorkingCopies } from './server/workingCopies'
 import { loadNtv2Grid } from '@rail-across/core/geometry'
 import { coreModuleUrl, loadNative } from '@rail-across/core/native'
 import { EDITS_CIVIL, TOOL_NAME } from './core/tool'
+
+// A part loaded later that a deploy took away loads the page again, from the new build.
+reloadOnStaleBuild()
 
 // One build, two tools (decision 0008): the page says which it is, by its
 // name and its mark — the Civil-Tool's a bridge.

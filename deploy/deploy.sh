@@ -272,14 +272,25 @@ if [ "$build" = 1 ]; then
     for m in "${MODULES[@]}"; do
       for p in $(module_field "$m" 3 | tr , ' '); do [ "$p" = . ] || keep+=(--exclude "/$p"); done
     done
+    # The built, hashed files of before stay a while (RA_ASSET_DAYS): a page
+    # opened before the deploy loads parts of itself later — and a browser
+    # may have kept a page that names them. The new build's files are written
+    # now; what no build has written for that long goes.
+    protect=(--filter 'P /assets/***')
+    prune_assets() {
+      [ -d "$1/assets" ] && find "$1/assets" -type f -mtime +"$RA_ASSET_DAYS" -delete
+      return 0
+    }
     for m in "${apps[@]}"; do
       name=$(module_field "$m" 1)
       for p in $(module_field "$m" 3 | tr , ' '); do
         if [ "$p" = . ]; then
-          rsync -a --delete "${keep[@]}" "$out/$name/" "$RA_SITE_DIR/"
+          rsync -a --delete "${keep[@]}" "${protect[@]}" "$out/$name/" "$RA_SITE_DIR/"
+          prune_assets "$RA_SITE_DIR"
         else
           mkdir -p "$RA_SITE_DIR/$p"
-          rsync -a --delete "$out/$name/" "$RA_SITE_DIR/$p/"
+          rsync -a --delete "${protect[@]}" "$out/$name/" "$RA_SITE_DIR/$p/"
+          prune_assets "$RA_SITE_DIR/$p"
         fi
       done
       set_module_state "$name" "$commit" "$deployed" "$core"

@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { FEATURED_TOOLS, MORE_TOOLS, hashOf, toolOf, toolUrl } from '../modules'
 import { ModuleIcon } from '../icons'
 import ToolStack from './ToolStack'
-import { api } from '../api'
 import { useTexts } from '../i18n'
 import { errorText, importErrorText } from '../useAction'
 import { importedFiles, splitProjects } from '../projects'
@@ -10,9 +9,7 @@ import { chosenFile, FILE_ACCEPT } from '../download'
 import { inLocalVersion } from '@rail-across/ui'
 import { cloudBytes, uploadContainerClouds } from '../cloudImport'
 import { prepareContainerClouds } from '../localCloudImport'
-import { withCarriedVehicles } from '@rail-across/timetables/exchange'
-import { catalogueEntries, createVehicle } from '../vehicleCatalogue'
-import { splitDataUrl } from '../projectImages'
+import { createImported } from '../createImported'
 import ProjectCard from './projects/ProjectCard'
 import { useLocalChanges } from '../localChanges'
 import MembersDialog from './projects/MembersDialog'
@@ -137,22 +134,14 @@ export default function Infrastructure({ toolId, more = false, user, projects, o
       setError(importErrorText(texts, err))
       return
     }
-    const { projects: made, vehicles } = incoming
-    let { timetables } = incoming
-    if (!made.length) { setError(t('import_timetables_alone')); return }
+    if (!incoming.projects.length) { setError(t('import_timetables_alone')); return }
     try {
-      // The vehicles the file carries that the catalogue lacks, made in it first.
-      let added = []
-      if (vehicles.length) ({ timetables, added } = await withCarriedVehicles(timetables, vehicles, { entries: await catalogueEntries(), create: createVehicle }))
+      const { made, timetables, added } = await createImported(incoming, { template })
       // A container the server made carries the project's point clouds: they go into the project made of it.
       const withClouds = []
-      for (const p of made) {
-        const record = { ...p.record }
-        const picture = splitDataUrl(p.image)
-        if (picture) record.imageHash = (await api.uploadImage(picture.mime, picture.data)).hash
-        const created = await api.createProject({ title: p.title, description: p.description, payload: record, timetables, ...(template ? { template: true } : {}) })
-        const container = chosen[p.from]?.container
-        if (container?.clouds?.clouds?.length && created?.projectId) withClouds.push({ projectId: created.projectId, container })
+      for (const { projectId, from } of made) {
+        const container = chosen[from]?.container
+        if (container?.clouds?.clouds?.length && projectId) withClouds.push({ projectId, container })
       }
       const imported = fill(template ? 'templates_imported' : 'projects_imported', { n: made.length })
       const withTimetables = timetables.length ? `${imported} ${fill('imported_timetables', { n: timetables.length })}` : imported

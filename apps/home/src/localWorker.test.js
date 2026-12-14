@@ -3,6 +3,10 @@ import { existsSync, readFileSync } from 'node:fs'
 import { loadPointCloudModuleFile } from '../../../packages/pointcloud/src/nativeNode.js'
 import { prepareCloud } from '../../../packages/pointcloud/src/native.js'
 import { bytesSource, makeLas, memoryWriter } from '../../../packages/pointcloud/test/pointCloudFixture.js'
+import { projectDocument } from '@rail-across/core/project'
+import { BUILT_IN } from '@rail-across/vehicles'
+import { createImported } from './createImported.js'
+import { seedLocalTemplates } from './localTemplates.js'
 
 // The local version's service worker (public/local-sw.js, decision 0028) with
 // the router compiled to WebAssembly (crates/server-wasm, built by `npm run
@@ -204,5 +208,60 @@ describe.skipIf(!existsSync(MODULE))('the local version\'s worker and its point 
     expect((await root.getDirectoryHandle(project)).names()).toEqual([kept.id])
     expect((await message({ type: 'reset' })).ok).toBe(true)
     expect(opfs.names()).toEqual([])
+  })
+})
+
+describe.skipIf(!existsSync(MODULE))('the local version\'s templates on its own router (localTemplates.js)', () => {
+  /** A request's answer as JSON, refused where it failed. */
+  const json = async (method, path, body) => {
+    const res = await call(method, path, body)
+    if (res.status >= 300) throw new Error(`${method} ${path}: ${res.status} ${await res.text()}`)
+    return res.status === 204 ? null : res.json()
+  }
+  // As the start page asks (api.js, vehicleCatalogue.js), through the worker instead of the network.
+  const create = (incoming, options) => createImported(incoming, options, {
+    createProject: (body) => json('POST', '/api/projects', { ...body, payload: projectDocument({ id: 'new', ...body.payload }) }),
+    uploadImage: (mime, data) => json('PUT', '/api/blobs', { mime, data }),
+    entries: async () => [...BUILT_IN],
+    create: (data) => json('POST', '/api/vehicles', { data }).then(r => r.vehicle),
+  })
+  const memory = () => {
+    const kept = new Map()
+    return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) }
+  }
+  const deps = (storage) => ({
+    storage, create, lock: (fn) => fn(),
+    fetchBytes: async (path) => new Uint8Array(readFileSync(new URL(`../public/${path}`, import.meta.url))),
+  })
+  const state = async () => ({ user: (await json('GET', '/api/me')).user, list: (await json('GET', '/api/projects')).projects })
+
+  beforeAll(async () => {
+    if (!worker) await loadWorker()
+    expect((await message({ type: 'reset' })).ok).toBe(true)
+  })
+
+  it('makes the test data a template on a new database, its picture and timetables with it — once', async () => {
+    const storage = memory()
+    expect(await seedLocalTemplates(await state(), deps(storage))).toBe(1)
+    const { list } = await state()
+    const template = list.find(p => p.template)
+    expect(template).toMatchObject({ title: 'PEK Halle-Könnern (Testdaten)' })
+    expect(template.description).toMatch(/^Testdaten/)
+    expect(template.imageHash).toMatch(/^[0-9a-f]{64}$/)
+    const { timetables } = await json('GET', `/api/projects/${template.id}/timetables`)
+    expect(timetables.length).toBeGreaterThan(0)
+    // Again on the same database: nothing to do; deleted, it stays deleted.
+    expect(await seedLocalTemplates(await state(), deps(storage))).toBe(false)
+    expect((await call('DELETE', `/api/projects/${template.id}`, '{}')).status).toBe(204)
+    expect(await seedLocalTemplates(await state(), deps(storage))).toBe(false)
+    expect((await state()).list.filter(p => p.template)).toEqual([])
+  })
+
+  it('makes it again on a database emptied, not where one of its title is there', async () => {
+    const storage = memory()
+    expect((await message({ type: 'reset' })).ok).toBe(true)
+    expect(await seedLocalTemplates(await state(), deps(storage))).toBe(1)
+    expect(await seedLocalTemplates(await state(), deps(memory()))).toBe(0)
+    expect((await state()).list.filter(p => p.template)).toHaveLength(1)
   })
 })

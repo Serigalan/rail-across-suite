@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from './api'
+import { seedLocalTemplates } from './localTemplates'
 import { I18n, initialLanguage, keepLanguage, textsFor } from './i18n'
 import { MODULES, routeOf, takeNotice } from './modules'
 import Header from './Header'
@@ -63,7 +64,13 @@ export default function App() {
     if (!user || user.mustChangePassword) return undefined
     let alive = true
     api.projects().then(
-      list => { if (alive) setProjects({ list, error: false }) },
+      async (list) => {
+        if (!alive) return
+        setProjects({ list, error: false })
+        // The local version's templates, on its first start on a database (localTemplates.js).
+        const made = await seedLocalTemplates({ user, list }).catch(() => false)
+        if (made && alive) setProjects({ list: await api.projects(), error: false })
+      },
       () => { if (alive) setProjects({ list: null, error: true }) },
     )
     return () => { alive = false }

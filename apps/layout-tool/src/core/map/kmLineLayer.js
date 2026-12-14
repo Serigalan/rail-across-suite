@@ -22,7 +22,8 @@ import { ZOOM_LINE_WIDTH } from './style'
  * its own set of layers filtered to its half, and either can be on alone.
  *
  * It answers at `data/km_linie.pmtiles` unless VITE_OLT_KM_TILES says
- * otherwise, e.g. to point local development at a copy served elsewhere.
+ * otherwise, e.g. to point local development at a copy served elsewhere. A
+ * build without it (vite.config.js) does not ask for it.
  *
  * The kilometrage of an arbitrary point is not stored anywhere — it follows
  * from how far along its 100 m piece the point lies (see `kmAt`), which is why
@@ -30,6 +31,9 @@ import { ZOOM_LINE_WIDTH } from './style'
  */
 
 const TILE_URL = import.meta.env.VITE_OLT_KM_TILES ?? 'data/km_linie.pmtiles'
+
+/** Whether the site has the archive: a build without it (vite.config.js) asks for none. */
+const TILES_SHIPPED = import.meta.env.VITE_OLT_KM_TILES_SHIPPED !== '0'
 
 const SOURCE = 'km-linie-source'
 
@@ -223,6 +227,11 @@ export function showKmOverlays(map, shown, { beforeId, onError } = {}) {
   if (!Object.keys(OVERLAYS).some((key) => shown[key])) {
     stopErrorWatch()
     if (map.getSource(SOURCE)) map.removeSource(SOURCE)
+    return
+  }
+  // Not in this site: said at once, without a request that can only fail.
+  if (!TILES_SHIPPED) {
+    onError?.(new Error('km_tiles_not_shipped'))
     return
   }
   addSource(map, onError)

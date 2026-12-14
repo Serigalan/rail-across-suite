@@ -1,4 +1,4 @@
-import { fetchKmLine, clipRuns, kmDataUrl } from './kmLineSource'
+import { fetchKmLine, clipRuns, kmDataUrl, kmLinesShipped } from './kmLineSource'
 import { planeRuns, kmOnRuns } from './kmLineUtils'
 import { kmLineRuns } from '@rail-across/core/track'
 import { utmToWgs84, arcPlanePoints } from '@rail-across/core/geometry'
@@ -46,6 +46,7 @@ let indexRequest = null
 
 /** The index file, or null when it is not there — the lookup then simply fetches nothing. */
 function loadIndex() {
+  if (!kmLinesShipped) return Promise.resolve(null)
   return (indexRequest ??= fetch(kmDataUrl('_index.json'))
     .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
     .catch((err) => {

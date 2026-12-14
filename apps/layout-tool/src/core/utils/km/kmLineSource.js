@@ -22,6 +22,9 @@ import { kmLineId } from './kmLineUtils'
 // the verification harness exercises.
 const BASE = import.meta.env?.VITE_OLT_KM_LINES ?? 'data/km/'
 
+/** Whether the site has the line files: a build without them (vite.config.js) asks for none. */
+export const kmLinesShipped = import.meta.env?.VITE_OLT_KM_LINES_SHIPPED !== '0'
+
 /** How far beyond the tracks a line is kept, so it still answers past the ends. */
 const MARGIN_M = 500
 
@@ -45,6 +48,7 @@ export function kmDataUrl(file) {
  * today's DB InfraGO network.
  */
 export async function fetchKmLine(lineNumber) {
+  if (!kmLinesShipped) throw new KmLineError('unavailable', lineNumber)
   const url = kmDataUrl(`${encodeURIComponent(lineNumber)}.json`)
   let response
   try {

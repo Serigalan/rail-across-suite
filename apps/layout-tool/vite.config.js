@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
@@ -13,8 +14,18 @@ const treeshake = {
   moduleSideEffects: (id) => !/\/(src\/core\/utils|packages\/(core|pointcloud)\/src)\/(?!.*Worker\.js$)/.test(id),
 }
 
+// The kilometrage lines are test data no build ships (THIRD-PARTY.md): only
+// where someone put them are they linked into public/data/ (tools/data.mjs). A
+// build says whether it had them, so a site without them does not ask for
+// them — the dev server and the tests ask as ever.
+const shipped = (path, override) => (process.env[override] || existsSync(new URL(path, import.meta.url)) ? '1' : '0')
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  define: command !== 'build' ? {} : {
+    'import.meta.env.VITE_OLT_KM_LINES_SHIPPED': JSON.stringify(shipped('./public/data/km', 'VITE_OLT_KM_LINES')),
+    'import.meta.env.VITE_OLT_KM_TILES_SHIPPED': JSON.stringify(shipped('./public/data/km_linie.pmtiles', 'VITE_OLT_KM_TILES')),
+  },
   // The dev server runs over https because two of the Landesvermessung WMS
   // (Sachsen-Anhalt, Schleswig-Holstein) only answer CORS for https origins —
   // over plain http://localhost the browser drops their tiles. Production is
@@ -33,4 +44,4 @@ export default defineConfig({
       '/api': { target: process.env.OLT_API_TARGET ?? 'http://127.0.0.1:8787' },
     },
   },
-})
+}))

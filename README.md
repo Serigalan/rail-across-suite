@@ -12,23 +12,23 @@ around a shared data core. Short form: Rail-Across. Projects are exchanged as `.
   [decision 0008](docs/decisions/0008-core-and-layers.md)). It is checked against the JSON schemas in `schemas/`,
   versioned on the project server and written to the file format `rail-across-1.0`
   ([decision 0006](docs/decisions/0006-the-format-rail-across-1.0.md)).
-- **The Simulation-Core** works on that data: running times and blocking times, on the simulation core of
-  [OSRD](https://osrd.fr) ([decision 0011](docs/decisions/0011-running-times.md)). It is Rust, built to
-  WebAssembly, and runs in the browser beside the modules
+- **The modules** work on Infra-Data directly — one project, one sign-in, no export from one tool into the next.
+- **The Simulation-Core** computes running times and blocking times on that data, on the simulation core of
+  [OSRD](https://osrd.fr) ([decision 0011](docs/decisions/0011-running-times.md)). The simulations work on the
+  data through it. It is Rust, built to WebAssembly, and runs in the browser
   ([decision 0005](docs/decisions/0005-rust-computes-javascript-shows.md)).
-- **The modules** work on the same data — one project, one sign-in, no export from one tool into the next:
 
-| Module | What it is for |
-|---|---|
-| Layout-Tool | the alignment: tracks, switches, gradients and heights, point clouds, the 3D view |
-| Civil-Tool | platforms and passenger stops, surveys and reference axes, the title block |
-| Signalling-Tool | signals, train detection, routes ([decision 0009](docs/decisions/0009-signalling.md)) |
-| Catenary-Tool | the electrification: the ranges under contact wire and their system |
-| Noise-Study-Tool | the trains' emission, propagation, noise barriers, the levels at the receivers ([decision 0016](docs/decisions/0016-noise-study.md)) |
-| Rolling-Stock-Editor | vehicles in OSRD's format, with OSRD's examples ([decision 0012](docs/decisions/0012-operations-timetables-and-vehicles.md)) |
-| Timetable-Sim | a project's timetables, trains from station to station, and their running times |
-| Capacity-Sim | headways and occupancy after UIC 406 ([decision 0013](docs/decisions/0013-capacity.md)) |
-| Construction-Sim | the net construction stage by construction stage ([decision 0014](docs/decisions/0014-construction-scenarios.md)) |
+| Module | Works on | What it is for |
+|---|---|---|
+| Layout-Tool | Infra-Data | the alignment: tracks, switches, gradients and heights, point clouds, the 3D view |
+| Civil-Tool | Infra-Data | platforms and passenger stops, surveys and reference axes, the title block |
+| Signalling-Tool | Infra-Data | signals, train detection, routes ([decision 0009](docs/decisions/0009-signalling.md)) |
+| Catenary-Tool | Infra-Data | the electrification: the ranges under contact wire and their system |
+| Noise-Study-Tool | Infra-Data | the trains' emission, propagation, noise barriers, the levels at the receivers ([decision 0016](docs/decisions/0016-noise-study.md)) |
+| Rolling-Stock-Editor | Infra-Data | vehicles in OSRD's format, with OSRD's examples ([decision 0012](docs/decisions/0012-operations-timetables-and-vehicles.md)) |
+| Timetable-Sim | Simulation-Core | a project's timetables, trains from station to station, and their running times |
+| Capacity-Sim | Simulation-Core | headways and occupancy after UIC 406 ([decision 0013](docs/decisions/0013-capacity.md)) |
+| Construction-Sim | Simulation-Core | the net construction stage by construction stage ([decision 0014](docs/decisions/0014-construction-scenarios.md)) |
 
 Every module has a plan export of its own ([decision 0031](docs/decisions/0031-plan-export-in-every-tool.md)).
 

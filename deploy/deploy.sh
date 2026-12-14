@@ -17,7 +17,7 @@
 #   (--no-restart is setup.sh's, before the units exist)
 set -euo pipefail
 # The RA_… settings given in the environment, before lib.sh adds its defaults (see the pull below).
-given_env=" $(compgen -e | grep '^RA_' | tr '\n' ' ') "
+given_env=" $(compgen -e | grep '^RA_' | tr '\n' ' ' || true) "
 # shellcheck source=deploy/lib.sh
 . "$(dirname "$0")/lib.sh"
 
@@ -149,7 +149,7 @@ if [ "$build" = 1 ]; then
         for a in "${args[@]}"; do [ "$a" = --pull ] || again+=("$a"); done
         # Without the defaults the old lib.sh exported: kept, they would stand
         # for settings, and a default the pull changed would not be taken.
-        for v in $(compgen -e | grep '^RA_'); do
+        for v in $(compgen -e | grep '^RA_' || true); do
           case "$given_env" in *" $v "*) ;; *) unset "$v" ;; esac
         done
         exec "$RA_REPO/deploy/deploy.sh" "${again[@]+"${again[@]}"}"

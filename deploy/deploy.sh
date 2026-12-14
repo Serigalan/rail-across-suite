@@ -147,12 +147,13 @@ if [ "$build" = 1 ]; then
       if [ "$(git rev-parse HEAD)" != "$before" ]; then
         again=()
         for a in "${args[@]}"; do [ "$a" = --pull ] || again+=("$a"); done
+        script="$RA_REPO/deploy/deploy.sh"
         # Without the defaults the old lib.sh exported: kept, they would stand
         # for settings, and a default the pull changed would not be taken.
         for v in $(compgen -e | grep '^RA_' || true); do
           case "$given_env" in *" $v "*) ;; *) unset "$v" ;; esac
         done
-        exec "$RA_REPO/deploy/deploy.sh" "${again[@]+"${again[@]}"}"
+        exec "$script" "${again[@]+"${again[@]}"}"
       fi
     fi
   fi

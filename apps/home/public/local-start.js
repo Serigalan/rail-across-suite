@@ -6,7 +6,7 @@
     en: { title: 'Rail-Across is starting locally …', text: 'The local version runs entirely in this browser. Your data stays on this device.', back: 'To the front page', none: 'This browser cannot run the local version (no service workers, as in a private window).', failed: 'The local version could not start: ' },
   }
   var kept = null
-  try { kept = localStorage.getItem('rail-across-language') } catch (e) { /* none kept */ }
+  try { kept = localStorage.getItem('rail-across-language') } catch { /* none kept */ }
   var lang = kept === 'de' || kept === 'en' ? kept : ((navigator.language || 'de').toLowerCase().indexOf('de') === 0 ? 'de' : 'en')
   var t = TEXTS[lang]
   document.documentElement.lang = lang

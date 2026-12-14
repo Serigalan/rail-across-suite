@@ -19,8 +19,9 @@
 //! (the local package of the branch `desktop-standalone`). The suite's start
 //! page opens the start screen again (`open_settings`); a change restarts the
 //! app. `mdb-export` comes bundled where scripts/stage-mdbtools.mjs found it.
-//! The templates of templates/ — test data — become templates of the server
-//! on the first start on a folder of working files (`seed_templates`).
+//! The suite's start page makes its templates — test data — templates of the
+//! server on the first start on a database (apps/home/src/localTemplates.js),
+//! as in the local version in the browser.
 //!
 //! The portable package (Windows, a ZIP): a file `portable` beside the
 //! executable puts everything the app keeps into that folder — settings.json,
@@ -263,48 +264,6 @@ fn use_bundled_mdbtools(app: &impl Manager<tauri::Wry>) {
     }
 }
 
-/// The templates the app brings (templates/): test data, to try the suite on —
-/// the line Halle–Könnern of a PEK, rebuilt from aerial images, its timetables
-/// beside it.
-const TEMPLATES: [(&str, &str, &str); 1] = [(
-    "PEK Halle-Könnern (Testdaten)",
-    include_str!("../templates/pek-halle-koennern.railacross.json"),
-    include_str!("../templates/pek-halle-koennern.timetables.json"),
-)];
-
-const TEMPLATE_NOTE: &str = "Testdaten, anhand von Luftbildern nachgebaut – nur für Testzwecke, keine \
-                             Planungsdaten. Test data, rebuilt from aerial images – for tests only, not \
-                             planning data.";
-
-/// The bundled templates made templates of the server, once per folder of working
-/// files (a file `templates-seeded` there): one deleted stays deleted.
-fn seed_templates(server: &App, data: &Path) {
-    let marker = data.join("templates-seeded");
-    if marker.exists() {
-        return;
-    }
-    for (title, document, timetables) in TEMPLATES {
-        let (Ok(payload), Ok(timetables)) = (
-            serde_json::from_str::<serde_json::Value>(document),
-            serde_json::from_str::<serde_json::Value>(timetables),
-        ) else {
-            eprintln!("template {title}: not readable");
-            continue;
-        };
-        let body = serde_json::json!({
-            "title": title, "description": TEMPLATE_NOTE, "template": true, "variantName": "Bestand",
-            "payload": payload, "timetables": timetables["timetables"],
-        });
-        let headers = vec![("content-type".to_string(), "application/json".to_string())];
-        let (status, _, answer) = server.call("POST", "/api/projects", headers, body.to_string().into_bytes());
-        if status != 201 {
-            eprintln!("template {title}: {status} {}", String::from_utf8_lossy(&answer));
-            return;
-        }
-    }
-    let _ = std::fs::write(marker, "");
-}
-
 /// The address of the scheme's root on this platform.
 fn root_url() -> tauri::Url {
     let s = if cfg!(windows) { "http://rail.localhost/" } else { "rail://localhost/" };
@@ -362,7 +321,6 @@ fn start_main(app: &tauri::AppHandle, smoke: bool) -> Result<(), String> {
             ..Settings::default()
         };
         let server = Arc::new(App::new(db, settings));
-        seed_templates(&server, &data);
         let _ = SERVER.set(server);
         let stop = STOP.get_or_init(|| Arc::new(AtomicBool::new(false))).clone();
         let path = db_path.to_string_lossy().into_owned();

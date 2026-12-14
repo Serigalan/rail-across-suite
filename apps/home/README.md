@@ -13,8 +13,8 @@ WebAssembly (`crates/server-wasm`, built by `npm run local-server` into `public/
 `/api` in the service worker `public/local-sw.js`, its database kept in IndexedDB. A page asked for without the
 worker gets `public/local-start.html`, which installs it. The bar's menu *Lokal im Browser* saves the data as a
 file, loads one, empties it; what needs the online server is greyed out (`OnlineOnly` of `@rail-across/ui`). On its
-first start on a database the page makes the files of `public/templates/` templates there, as the desktop app does
-with its own (`src/localTemplates.js`): once per database, so one deleted stays deleted.
+first start on a database the page makes the files of `public/templates/` templates there — in the desktop app
+alike (`src/localTemplates.js`): once per database, so one deleted stays deleted.
 
 **The sign-in page** (`sign-in/`) comes before everything else. The server shows it in place of every page of
 the suite until one is signed in — the start page, a module, a project's link — and once one is, it loads the
@@ -42,7 +42,7 @@ clouds take.
 | `welcome/index.html`, `src/welcome.jsx`, `src/Welcome.jsx`, `src/welcomeTexts.js`, `src/welcome.css` | The front page |
 | `public/local-sw.js`, `public/local-start.html`, `scripts/local-server.mjs` | The local version: its worker, its start, its server's build |
 | `src/localVersion.js`, `src/LocalMenu.jsx` | The local version's data saved, loaded, emptied, from the bar's menu |
-| `src/localTemplates.js`, `public/templates/` | The local version's templates, made on a new database |
+| `src/localTemplates.js`, `public/templates/` | The templates of the local version and the desktop app, made on a new database |
 | `src/createImported.js` | Projects of imported files made on the server — the import's, the templates' |
 | `sign-in/index.html`, `src/signIn.jsx`, `src/SignInScreen.jsx`, `src/SignIn.jsx` | The sign-in page |
 | `src/App.jsx` | The start page's pages by the address' hash (`#/`, `#/infrastructure/<tool>`, `#/<module>`, `#/password`, `#/admin`) |

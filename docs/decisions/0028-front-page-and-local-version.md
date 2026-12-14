@@ -35,11 +35,9 @@ Status: **accepted** · the front page [`apps/home/welcome/`](../../apps/home/we
    page; it needs clang for the target `wasm32-unknown-unknown`, which `setup.sh` installs. Without it the suite
    deploys all the same and the local version cannot start. `deploy.sh` renders Caddy's site block again and
    reloads a system Caddy where it changed.
-
-## Decided, not built yet
-
-- **Templates in the local version**: the desktop app's test data (`seed_templates`) as templates of a new local
-  database.
+7. **Templates on a new database.** The start page makes the files of its `public/templates/` templates of a
+   new database — in the local version and in the desktop app alike (`apps/home/src/localTemplates.js`), once
+   per database, so that one deleted stays deleted.
 
 ## Why
 

@@ -24,7 +24,7 @@ Thank you for helping build Rail-Across-Suite. This page says how a change gets 
 Some tests read real data sets the repository does not hold (the PEK planning data, the Verm.ESN files and point
 clouds of line 5550). They look for them in the directory `RA_TESTDATA` names, else in `~/.rail-across/testdata`,
 and are skipped where a file is not there — as in the CI. What the CI does test of a whole line, it tests on the
-desktop app's template `crates/desktop/templates/pek-halle-koennern.railacross.json`, which is in the repository.
+local packages' template `apps/home/public/templates/pek-halle-koennern.railacross`, which is in the repository.
 
 ## Rules for code
 

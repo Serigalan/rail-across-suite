@@ -13,11 +13,13 @@ app data directory; the start screen comes by itself only while there is none. T
 suite's start page opens it again; a change restarts the app (the server keeps its working files for its
 lifetime). A language chosen in the suite is kept for the next start as well.
 
-The app brings a template ([`templates/`](templates/), compiled into the program): *PEK Halle-Könnern
-(Testdaten)*, an infra-data-1.0 document with its timetables beside it — rebuilt from aerial images, test data
-for tests only, not planning data; the title and the description say so. On the first start on a folder of working files it is made a template of
-the server (variant „Bestand“, its timetables with it); a file `templates-seeded` there keeps it from coming
-back once deleted.
+The app brings a template, as the local version in the browser does: *PEK Halle-Könnern (Testdaten)*, a file
+rail-across-1.0 in the suite's start page ([`apps/home/public/templates/`](../../apps/home/public/templates/)) —
+rebuilt from aerial images, test data for tests only, not planning data; the title and the description say so.
+On the first start on a database the start page makes it a template of the server (variant „Bestand“, its
+picture, vehicle and timetables with it; `apps/home/src/localTemplates.js`), once per database: deleted, it
+does not come back. A database that has a template of that title from before keeps it; the file's comes once
+that one is deleted.
 
 ## Portable (Windows)
 

@@ -106,7 +106,7 @@ The default project pictures (`apps/home/public/project-images/`) use country ou
   the DB guidelines (Ril 800.0110, 800.0120, 800.0130, 301), changed in places; they state the state of the art
   as the project sees it and are **not the official values** of the guidelines. Binding are the guidelines of
   DB InfraGO in their current version.
-- **The template *PEK Halle-Könnern (Testdaten)*** (`crates/desktop/templates/`) was rebuilt from aerial images.
+- **The template *PEK Halle-Könnern (Testdaten)*** (`apps/home/public/templates/`) was rebuilt from aerial images.
   It is test data, to try the suite on — not planning data, and not to be used for anything but tests.
 - **Only publicly viewable data underlies the repository**: no project data of an operator or a client is in it.
   What tests read beyond it (a data set of one's own, the kilometrage lines) stays outside the repository, and

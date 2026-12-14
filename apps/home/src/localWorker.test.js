@@ -248,6 +248,7 @@ describe.skipIf(!existsSync(MODULE))('the local version\'s templates on its own 
     expect(template).toMatchObject({ title: 'PEK Halle-Könnern (Testdaten)' })
     expect(template.description).toMatch(/^Testdaten/)
     expect(template.imageHash).toMatch(/^[0-9a-f]{64}$/)
+    expect(template.variants.map(v => v.name)).toEqual(['Bestand'])
     const { timetables } = await json('GET', `/api/projects/${template.id}/timetables`)
     expect(timetables.length).toBeGreaterThan(0)
     // Again on the same database: nothing to do; deleted, it stays deleted.
@@ -257,11 +258,16 @@ describe.skipIf(!existsSync(MODULE))('the local version\'s templates on its own 
     expect((await state()).list.filter(p => p.template)).toEqual([])
   })
 
-  it('makes it again on a database emptied, not where one of its title is there', async () => {
+  it('makes it again on a database emptied; leaves one of its title as it is, and makes the file\'s once that is gone', async () => {
     const storage = memory()
     expect((await message({ type: 'reset' })).ok).toBe(true)
     expect(await seedLocalTemplates(await state(), deps(storage))).toBe(1)
-    expect(await seedLocalTemplates(await state(), deps(memory()))).toBe(0)
+    // A database that has one of the title from before (the desktop app's older one): left as it is.
+    const other = memory()
+    expect(await seedLocalTemplates(await state(), deps(other))).toBe(false)
+    const [old] = (await state()).list.filter(p => p.template)
+    expect((await call('DELETE', `/api/projects/${old.id}`, '{}')).status).toBe(204)
+    expect(await seedLocalTemplates(await state(), deps(other))).toBe(1)
     expect((await state()).list.filter(p => p.template)).toHaveLength(1)
   })
 })

@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { fileText } from './container.js'
-import { fileParts } from './file.js'
-import { fromDocument, toDocument } from './door.js'
-import { validateProject } from '../project/index.js'
+import { fileParts, fileText, fromDocument, toDocument } from '@rail-across/core/document'
+import { validateProject } from '@rail-across/core/project'
 
-// The template the suite's local packages bring (apps/home/public/templates/,
-// the start page's localTemplates.js): test data, rebuilt from aerial pictures
-// and in the repository — a whole line at full size, which the CI has, unlike
-// the planning data set the tests of pekFixture.js read where it is at hand.
-const TEMPLATE = new URL('../../../../apps/home/public/templates/pek-halle-koennern.railacross', import.meta.url)
+// The template the suite's local packages bring (public/templates/,
+// localTemplates.js): test data, rebuilt from aerial pictures and in the
+// repository — a whole line at full size, which the CI has, unlike the
+// planning data set the core's tests of pekFixture.js read where it is at hand.
+const TEMPLATE = new URL('../public/templates/pek-halle-koennern.railacross', import.meta.url)
 const parts = () => fileParts(JSON.parse(fileText(new Uint8Array(readFileSync(TEMPLATE)))))
 
 describe('the local packages\' template PEK Halle-Könnern', () => {

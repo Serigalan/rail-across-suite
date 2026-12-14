@@ -264,6 +264,10 @@ fn use_bundled_mdbtools(app: &impl Manager<tauri::Wry>) {
     }
 }
 
+/// The template the start page makes on a new database (apps/home/src/localTemplates.js), which `--smoke`
+/// reports.
+const SMOKE_TEMPLATE: &str = "PEK Halle-Könnern (Testdaten)";
+
 /// The address of the scheme's root on this platform.
 fn root_url() -> tauri::Url {
     let s = if cfg!(windows) { "http://rail.localhost/" } else { "rail://localhost/" };
@@ -331,7 +335,7 @@ fn start_main(app: &tauri::AppHandle, smoke: bool) -> Result<(), String> {
     let mut script = format!("try{{localStorage.setItem('rail-across-language',{lang:?})}}catch(e){{}}");
     if smoke {
         // Once the start page is there: ask the API as the suite does, and report.
-        script.push_str(&format!(";const TEMPLATE = {:?};", TEMPLATES[0].0));
+        script.push_str(&format!(";const TEMPLATE = {SMOKE_TEMPLATE:?};"));
         script.push_str(
             "window.addEventListener('load', async () => { const r = {}; try {
                r.me = await (await fetch('/api/me')).json();
@@ -339,6 +343,8 @@ fn start_main(app: &tauri::AppHandle, smoke: bool) -> Result<(), String> {
                const made = await fetch('/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Smoke' }) });
                r.created = made.status;
                r.projects = (await (await fetch('/api/projects')).json()).projects.map(p => p.title);
+               // Reported, not required: the start page makes it (localTemplates.js), the CI's site has none.
+               r.template = r.projects.includes(TEMPLATE);
                r.page = document.title;
                r.layout = (await fetch('/layout/')).status;
                const wasm = await fetch('/core-module/rail_across_core.wasm');
@@ -347,7 +353,7 @@ fn start_main(app: &tauri::AppHandle, smoke: bool) -> Result<(), String> {
                const popup = window.open('/layout/', 'smoke-window');
                r.window = popup ? 'opened' : null;
                popup?.close();
-               r.ok = r.health.local === true && r.created === 201 && r.projects.includes('Smoke') && r.projects.includes(TEMPLATE) && r.coreModule !== undefined;
+               r.ok = r.health.local === true && r.created === 201 && r.projects.includes('Smoke') && r.coreModule !== undefined;
              } catch (e) { r.error = String(e); r.ok = false }
              window.__TAURI__.core.invoke('smoke_report', { report: r }) });",
         );
